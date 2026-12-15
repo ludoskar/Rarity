@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ff4f6a">
 <meta name="description" content="Rarity: be the best phone photographer. One shot every 36 hours.">
 <link rel="manifest" href="manifest.json">
@@ -27,7 +27,7 @@
 img{max-width:100%}
 .panel input[type=text]{width:100%;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--bg);font-size:16px}
 .signout{background:none;border:0;color:var(--mute);font-weight:600;cursor:pointer;margin-top:10px;padding:8px 0}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -202,7 +202,8 @@ nav .cnt{position:absolute;top:4px;left:calc(50% + 4px);min-width:18px;height:18
 .defi{margin:14px 0 4px;padding:14px 16px;border-radius:14px;background:var(--goldbg);display:flex;gap:12px;align-items:center;cursor:pointer}
 .defi .k{font-size:13px;font-weight:600;color:var(--gold)}
 .defi .t{font:22px/1.15 Sora,Inter,system-ui,sans-serif;letter-spacing:-.01em}
-.defi .r{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.defi>div{flex:1;min-width:0}
+.defi .r{margin-left:auto;flex:none;font-size:13px;color:var(--mute);white-space:nowrap}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hr{display:flex;align-items:center;gap:8px}
 .bell{position:relative;background:none;border:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
@@ -294,6 +295,17 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .acct{display:grid;gap:8px;margin:18px 0 6px;padding:16px;border-radius:24px;background:var(--card);text-align:center}
 .acct .btn{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .acct .signout{margin:0}
+.install{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:24px;padding:14px 16px;margin-top:12px}
+.install div{flex:1;font-size:14px;line-height:1.35}.install b{display:block;font-size:15px}
+.install .btn{background:var(--gold);color:#fff;padding:10px 16px;min-height:40px;white-space:nowrap}
+.install .x{background:none;border:0;color:#fff;opacity:.7;font-size:22px;cursor:pointer;padding:0 4px}
+.pushrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
+.onb{position:fixed;inset:0;z-index:23;background:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 28px) 20px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.ob{max-width:420px;margin:0 auto}
+.ob label{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
+.ob input[type=text],.ob select,.ob textarea{width:100%;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);font-size:16px}
+.ob .avpick{display:flex;align-items:center;gap:14px;margin-top:18px}
+.ob .avpick img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--card);border:2px dashed var(--line)}
 .lgrules{font-size:14px;color:var(--mute);background:var(--card);border-radius:20px;padding:14px 16px;margin:18px 0}
 </style>
 </head>
@@ -305,6 +317,20 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   </header>
   <div class="npanel" id="npanel" hidden></div>
   <div class="toast" id="toast" hidden role="status"></div>
+  <div class="onb" id="onb" hidden><form class="ob" id="onbForm" novalidate>
+    <div class="logo" style="font-size:34px">rarity<b>.</b></div>
+    <h2 style="margin:16px 0 4px">Set up your profile</h2>
+    <p class="sub">One step before the feed. Only the username is required.</p>
+    <label class="avpick" for="onbAv"><img id="onbAvPrev" alt=""><span><b>Profile photo</b><br><span class="sub">Optional</span></span><input id="onbAv" type="file" accept="image/*"></label>
+    <label for="onbName">Username <span style="color:var(--red)">*</span></label>
+    <input type="text" id="onbName" maxlength="24" autocomplete="nickname" placeholder="What should people call you?">
+    <label for="onbCountry">Flag</label>
+    <select id="onbCountry"></select>
+    <label for="onbBio">Bio</label>
+    <textarea id="onbBio" rows="2" maxlength="150" placeholder="Optional: what do you like to shoot?"></textarea>
+    <p class="msg" id="onbMsg"></p>
+    <button class="btn gold" type="submit" id="onbGo" style="width:100%;margin-top:8px">Let’s go</button>
+  </form></div>
   <div class="light" id="light" hidden><img id="lightImg" alt="Photo, full screen"><button type="button" class="lclose" id="lightClose" aria-label="Close">×</button></div>
   <div class="sheet" id="sheet" hidden><div class="sin">
     <div class="sh-top"><b>Your shot</b><button type="button" class="fr" id="sheetClose">Later</button></div>
@@ -324,10 +350,11 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
       <p class="ws">It’s not the gear, it’s your eye.</p>
     </div>
     <ul>
-      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><div><b>One shot every 36 h</b><span>Same clock for everyone. Make it count.</span></div></li>
-      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg></span><div><b>Right here, right now</b><span>No camera roll, no filters. Just you and the moment.</span></div></li>
-      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span><div><b>Double-tap, or hold for a Super like</b><span>A Super like counts ×5. Give 5 likes in a round to unlock it, and the more you like, the more your own shot is shown.</span></div></li>
-      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span><div><b>Secret likes, big reveal</b><span>When the clock hits zero your shot is printed. Common, Rare, Epic… or Legendary?</span></div></li>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><div><b>One shot every 36 hours</b><span>Take one photo with your phone. Make it the rarest, most unexpected shot you can find.</span></div></li>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg></span><div><b>Right here, right now</b><span>Straight from your camera. No camera roll, no filters.</span></div></li>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></span><div><b>Beat the challenge</b><span>Every round has a new challenge. Post in it, or pick any category.</span></div></li>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span><div><b>Like, climb, get revealed</b><span>Like your friends’ shots and collect likes on yours. Likes stay secret until the round ends: then your shot turns Common, Rare, Epic… or Legendary.</span></div></li>
+      <li id="wInstall"><span class="nb"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><div><b>Put it on your home screen</b><span id="wInstallTxt">iPhone: Safari › Share › Add to Home Screen. Android: Chrome › menu › Install app.</span></div></li>
     </ul>
     <button class="btn gold" type="button" id="wGo">Let’s shoot</button>
   </div></div>
@@ -342,6 +369,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
       <div class="defi" id="defiFeed" role="button" tabindex="0"></div>
       <div class="podium" id="podium" hidden></div>
       <div class="seg"><button type="button" id="segAll" aria-pressed="true">For you</button><button type="button" id="segNew" aria-pressed="false">Latest</button><button type="button" id="segFr" aria-pressed="false">Friends</button></div>
+      <div class="install" id="installBar" hidden></div>
       <div class="goal" id="likeGoal" hidden></div>
       <div id="feedCats"></div>
       <div id="feed"></div>
@@ -416,7 +444,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
         <label for="uname">Name <span style="color:var(--red)">*</span></label>
         <input type="text" id="uname" maxlength="24" autocomplete="nickname" placeholder="What should people call you?">
         <label class="avpick" for="avIn"><img id="avPrev" alt=""><span>Change profile photo</span><input id="avIn" type="file" accept="image/*"></label>
-        <label for="country">Country <span style="color:var(--red)">*</span></label>
+        <label for="country">Flag</label>
         <select id="country" required></select>
         <label for="bio">Bio</label>
         <textarea id="bio" rows="2" maxlength="150" placeholder="What do you like to shoot?"></textarea>
@@ -488,7 +516,7 @@ $('backMe').onclick=()=>go('me');
 document.querySelectorAll('#v-rank .seg button').forEach(b=>b.onclick=()=>{rankMode=b.dataset.m;renderRank()});
 function chips(el,list,cur,fn){el.innerHTML=list.map(c=>`<button type="button" aria-pressed="${c===cur}">${esc(c)}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>fn(list[i]))}
 catTiles();
-$('country').innerHTML='<option value="">Choose your country</option>'+CC.map(c=>[c,cname(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${flag(c)} ${esc(n)}</option>`).join('');
+$('country').innerHTML='<option value="">No flag</option>'+CC.map(c=>[c,cname(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${flag(c)} ${esc(n)}</option>`).join('');
 
 /* derived data */
 let C={k:''};
@@ -612,6 +640,49 @@ function openLight(src){$('lightImg').src=src;$('light').hidden=false}
 $('lightClose').onclick=()=>{$('light').hidden=true};
 $('light').onclick=e=>{if(e.target.id==='light')$('light').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('light').hidden=true});
+
+/* phone notifications (Web Push) and install banner */
+const VAPID_PUBLIC='BL_fi_rLbBD3zEeGx0se1wp5Cm5XPM_NB5EifHSVywpOSujOvIQ5-9qM-dWZ2xSTiq-Wkt-qQ6ObP2H4-iS9ZX0';
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function renderInstall(){const b=$('installBar');{const w=$('wInstall');if(w)w.hidden=standalone()}
+  if(!standalone()&&lsGet('rarity-hide-install')!=='1'){
+    b.hidden=false;b.innerHTML=isIOS?'<div><b>Install Rarity</b>Tap Share at the bottom of Safari, then “Add to Home Screen”.</div><button class="x" type="button" id="instX" aria-label="Hide">×</button>':`<div><b>Install Rarity</b>Get it on your home screen like a real app.</div>${installEvt?'<button class="btn" type="button" id="instGo">Install</button>':''}<button class="x" type="button" id="instX" aria-label="Hide">×</button>`;
+    if($('instGo'))$('instGo').onclick=async()=>{installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;renderInstall()};
+    $('instX').onclick=()=>{lsSet('rarity-hide-install','1');renderInstall()};return}
+  if(me&&db&&pushOK()&&Notification.permission==='default'&&lsGet('rarity-hide-push')!=='1'){
+    b.hidden=false;b.innerHTML='<div><b>Turn on notifications</b>Round reminders and new comments. Never likes.</div><button class="btn" type="button" id="pushGo">Turn on</button><button class="x" type="button" id="pushX" aria-label="Hide">×</button>';
+    $('pushGo').onclick=enablePush;$('pushX').onclick=()=>{lsSet('rarity-hide-push','1');renderInstall()};return}
+  b.hidden=true}
+function b64(u){const p='='.repeat((4-u.length%4)%4),r=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
+async function savePush(sub){if(!db||!me||!sub)return;const j=sub.toJSON();if(lsGet('rarity-push-endpoint')===j.endpoint+'|'+me)return;
+  try{await db.doc('data/users/'+me+'/push').set({sub:j,ts:Date.now()});lsSet('rarity-push-endpoint',j.endpoint+'|'+me)}catch(e){}}
+async function enablePush(){
+  if(!pushOK()){toast(isIOS?'Install Rarity on your home screen first, then turn on notifications.':'This browser can’t do notifications.');return}
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications are off. You can turn them on in your phone settings.');renderInstall();return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});
+    await savePush(sub);toast('Notifications on');renderInstall()}
+  catch(e){toast('Couldn’t turn on notifications: '+(e&&e.message||'try again'))}}
+async function refreshPush(){try{if(!pushOK()||Notification.permission!=='granted')return;const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});savePush(sub)}catch(e){}}
+document.addEventListener('gesturestart',e=>{if(!e.target.closest||!e.target.closest('#light'))e.preventDefault()},{passive:false});
+
+/* onboarding: a username is required before the feed; flag, photo and bio are optional */
+let onbAvShot=null;
+function showOnb(){if(!$('onb').hidden)return;$('onbCountry').innerHTML=$('country').innerHTML;const pr=profs[me]||{};$('onbName').value=pr.name||'';$('onbCountry').value=pr.country||'';$('onbBio').value=pr.bio||'';$('onbAvPrev').src=pr.avatar||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#f7f6f9"/><circle cx="12" cy="9" r="4" fill="#d9d7de"/><path d="M4 22c1-5 4-7 8-7s7 2 8 7z" fill="#d9d7de"/></svg>');$('onb').hidden=false}
+function checkOnb(){if(me&&db&&st.profiles&&!(profs[me]&&profs[me].name))showOnb()}
+$('onbAv').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{onbAvShot=await shrink(f,256,40000);$('onbAvPrev').src=onbAvShot}catch(err){$('onbMsg').textContent='Couldn’t read this image.'}};
+$('onbForm').onsubmit=async e=>{e.preventDefault();const m=$('onbMsg');m.className='msg';
+  const nm=$('onbName').value.trim().slice(0,24);if(!nm){m.className='msg err';m.textContent='Pick a username to continue.';$('onbName').focus();return}
+  if(!db||!me)return;const old=profs[me]||{},data={uid:me,name:nm,country:$('onbCountry').value,bio:$('onbBio').value.trim().slice(0,150),ts:Date.now()};
+  if(onbAvShot)data.avatar=onbAvShot;else if(old.avatar)data.avatar=old.avatar;
+  $('onbGo').disabled=true;
+  try{await db.collection('profiles').doc(safe(me)).set(data);onbAvShot=null;$('onb').hidden=true;render()}
+  catch(err){m.className='msg err';m.textContent='Your profile wasn’t saved: '+((err&&err.message)||'try again.')}
+  $('onbGo').disabled=false};
 function renderFriends(){
   if(!me){$('myFriends').innerHTML='';$('suggest').innerHTML='';return}
   const fr=following(me);
@@ -626,7 +697,7 @@ function renderSearch(){const q=$('fSearch').value.trim().toLowerCase().replace(
   const hits=Object.keys(profs).filter(x=>x!==me&&(name(x).toLowerCase().includes(q)||handle(x).includes(q))).slice(0,20);
   $('fResults').innerHTML=hits.length?hits.map(personRow).join(''):'<li class="sub">Nobody with that name yet.</li>';wire($('fResults'))}
 $('fSearch').oninput=renderSearch;
-$('inviteBtn').onclick=async()=>{const url=location.origin+location.pathname,text='Join me on Rarity: one photo every 36 hours, secret likes, big reveal.';
+$('inviteBtn').onclick=async()=>{const url=location.origin+location.pathname,text='Join me on Rarity 📸 One photo every 36 hours, secret likes, big reveal. Open the link, then add it to your home screen (iPhone: Share › Add to Home Screen, Android: menu › Install app).';
   try{if(navigator.share){await navigator.share({title:'Rarity',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied')}catch(e){toast(url)}};
 $('toColl').onclick=()=>go('coll');
@@ -682,7 +753,7 @@ function forYou(list){
 async function resolve(){const ids=[...new Set([...posts.map(p=>p.uid),...comments.map(c=>c.uid),...follows.flatMap(f=>[f.from,f.to]),me,viewing].filter(Boolean))];if(user&&ids.length)ps=await user.profiles(ids)}
 
 /* render */
-async function render(){await resolve();renderBell();renderTimer();renderFeed();renderPost();renderRank();renderLeague();renderFriends();renderColl();renderMe();checkReveal()}
+async function render(){await resolve();checkOnb();renderInstall();renderBell();renderTimer();renderFeed();renderPost();renderRank();renderLeague();renderFriends();renderColl();renderMe();checkReveal()}
 const defiText=()=>DEFIS[((curRound()%DEFIS.length)+DEFIS.length)%DEFIS.length];
 /* notifications: new round, new badge, every 10 likes on a photo */
 let seen=null,seenLoaded=false,lastKeys=null,panelOpen=false;
@@ -693,7 +764,6 @@ function notifs(){
   const cs=curSeason(),lh=(leagues().hist[me]||[]).find(x=>x.s===cs-1);if(lh&&(typeof s.league==='number'?s.league:-99)<cs-1&&lh.to!==lh.from)out.push({key:'g'+cs,k:'league',l:lh.to,t:lh.to>lh.from?`Promoted to ${LEAGUES[lh.to]}`:`Dropped to ${LEAGUES[lh.to]}`,d:lh.skip?'You skipped last season.':`Season ${cs} is over: you finished #${lh.pos} of ${lh.of} in your group.`});
   const lc=typeof s.coms==='number'?s.coms:0,myH='@'+handle(me),mine=new Set(posts.filter(p=>p.uid===me).map(p=>p.id));
   comments.filter(c=>c.uid!==me&&(c.ts||0)>lc&&(mine.has(c.post)||(c.text||'').toLowerCase().includes(myH))).sort((a,b)=>b.ts-a.ts).slice(0,10).forEach(c=>{const p=posts.find(x=>x.id===c.post);if(!p)return;const men=(c.text||'').toLowerCase().includes(myH);out.push({key:'c'+c.id,k:'comment',t:men?`${name(c.uid)} mentioned you`:`${name(c.uid)} commented on your photo`,d:(c.text||'').slice(0,90),img:p.img,pid:p.id})});
-  const sl=s.likes||{};posts.filter(p=>p.uid===me).forEach(p=>{const m=Math.floor(likeCount(p.id)/10)*10;if(m>=10&&m>(sl[p.id]||0))out.push({key:'l'+p.id+m,k:'likes',t:`${m} likes on your photo`,d:`Your ${p.cat} shot is getting noticed.`,img:p.img})});
   return out}
 function renderBell(){
   const n=notifs(),c=$('bellCnt');c.hidden=!n.length;c.textContent=n.length;
@@ -703,8 +773,9 @@ let tt=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden=fal
 let shown=[];
 function renderPanel(n){
   if(n.length)shown=n;const list=shown;
-  $('npanel').innerHTML=`<div class="nh">Notifications<button type="button" class="fr" id="nClose">Close</button></div>`+(list.length?list.map((x,i)=>`<div class="nitem" data-i="${i}">${(x.k==='likes'||x.k==='comment')?`<img class="ico" src="${esc(x.img)}" alt="">`:x.k==='league'?`<span class="ico" style="background:none">${emblem(x.l,40)}</span>`:x.k==='badge'?`<span class="ico">${medalSvg(x.b)}</span>`:`<span class="ico" style="font:22px Sora,sans-serif;color:var(--gold)">${curRound()+1}</span>`}<div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join(''):'<div class="nitem" style="cursor:default"><div><b>You’re all caught up</b><span>You’ll hear about new rounds, new badges and every 10 likes.</span></div></div>');
+  $('npanel').innerHTML=`<div class="nh">Notifications<button type="button" class="fr" id="nClose">Close</button></div>`+(pushOK()&&Notification.permission!=='granted'?`<div class="pushrow"><span>Get reminders and comments on your phone</span><button type="button" class="fr" id="nPush">Turn on</button></div>`:'')+(list.length?list.map((x,i)=>`<div class="nitem" data-i="${i}">${(x.k==='likes'||x.k==='comment')?`<img class="ico" src="${esc(x.img)}" alt="">`:x.k==='league'?`<span class="ico" style="background:none">${emblem(x.l,40)}</span>`:x.k==='badge'?`<span class="ico">${medalSvg(x.b)}</span>`:`<span class="ico" style="font:22px Sora,sans-serif;color:var(--gold)">${curRound()+1}</span>`}<div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join(''):'<div class="nitem" style="cursor:default"><div><b>You’re all caught up</b><span>You’ll hear about new rounds, new badges and every 10 likes.</span></div></div>');
   $('nClose').onclick=()=>{panelOpen=false;$('npanel').hidden=true};
+  if($('nPush'))$('nPush').onclick=enablePush;
   $('npanel').querySelectorAll('.nitem[data-i]').forEach(el=>el.onclick=()=>{const x=list[+el.dataset.i];panelOpen=false;$('npanel').hidden=true;if(x.k==='comment'){openComs.add(x.pid);feedScope='all';feedCat='All';go('feed');setTimeout(()=>{const el2=document.querySelector(`.post[data-id="${CSS.escape(x.pid)}"]`);if(el2)el2.scrollIntoView({block:'start'})},300);return}if(x.k==='league')rankMode='league';go(x.k==='round'?'post':x.k==='league'?'rank':x.k==='likes'?'coll':'coll')})}
 let sbusy=false;
 async function markSeen(){if(!db||!me||sbusy||!notifs().length)return;sbusy=true;const likesSeen={};posts.filter(p=>p.uid===me).forEach(p=>likesSeen[p.id]=Math.floor(likeCount(p.id)/10)*10);
@@ -756,13 +827,13 @@ function renderFeed(){
     const fm=el.querySelector('.cform');if(fm)fm.onsubmit=e=>{e.preventDefault();const t=fm.querySelector('input').value.trim();if(t)addComment(id,t)}});
 }
 function renderPost(){
-  const done=myPostThisRound(),left=roundLeft(),frac=1-left/WINDOW,r=46,C=2*Math.PI*r,noC=me&&!ctry(me);
+  const done=myPostThisRound(),left=roundLeft(),frac=1-left/WINDOW,r=46,C=2*Math.PI*r,noC=me&&!(profs[me]&&profs[me].name);
   renderDial();
   const locked=!db||!me||!!done||noC;
   $('shotBox').style.opacity=locked?.45:1;$('cam').disabled=locked;
   const m=$('postMsg');
   if(!db||!me)m.textContent='Sign in to post.';
-  else if(noC){m.innerHTML='Pick your country on your profile before your first shot. <button type="button" class="fr" id="goSetup">Set up profile</button>';$('goSetup').onclick=()=>{editing=true;go('me')}}
+  else if(noC){m.innerHTML='Pick a username before your first shot. <button type="button" class="fr" id="goSetup">Set up profile</button>';$('goSetup').onclick=()=>{editing=true;go('me')}}
   else if(done)m.textContent='You already posted this round. Your next shot is in '+hm(left)+'.';
   else if(!posting&&!m.classList.contains('err')&&!/again/.test(m.textContent))m.textContent='';
 }
@@ -800,7 +871,7 @@ function renderMe(){
   $('pBio').textContent=pr.bio||(own?'':'');$('pBio').hidden=!pr.bio;
   $('pFr').innerHTML=own?`<button type="button" class="fr" id="editBtn">${editing?'Close':'Edit'}</button>`:frBtn(u);
   if(own)$('editBtn').onclick=()=>{editing=!editing;renderMe()};
-  const showEdit=own&&(editing||!pr.country||!pr.name);$('editForm').hidden=!showEdit;
+  const showEdit=own&&editing;$('editForm').hidden=!showEdit;
   if(showEdit&&!$('editForm').dataset.filled){$('country').value=pr.country||'';$('bio').value=pr.bio||'';$('uname').value=pr.name||'';$('avPrev').src=avShot||avatar(u);$('editTitle').textContent=pr.country&&pr.name?'Edit your profile':'Set up your profile: pick a name and your country flag';$('editForm').dataset.filled='1'}
   if(!showEdit)delete $('editForm').dataset.filled;
   $('stPosts').textContent=mine.length;$('stLikes').textContent=ratingOf(u).toLocaleString('en');$('stFol').textContent=followers(u);$('stRank').textContent=gr?'#'+gr:'–';
@@ -840,7 +911,7 @@ function savePending(){try{pending?localStorage.setItem('rarity-pending',JSON.st
 function openSheet(){$('sheetImg').src=pending.img;$('sheetMsg').textContent='';catTiles();$('sheet').hidden=false}
 function shootNow(){
   if(!db||!me){go('post');return}
-  if(!ctry(me)||!(profs[me]&&profs[me].name)){editing=true;go('me');toast('Pick a name and your flag first');return}
+  if(!(profs[me]&&profs[me].name)){showOnb();return}
   if(myPostThisRound()){go('post');return}
   if(pending&&pending.round===curRound()){openSheet();return}
   if(camLive)openCam();else $('cam').click()}
@@ -879,7 +950,7 @@ $('cam').onchange=async e=>{
 $('avIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{avShot=await shrink(f,256,40000);$('avPrev').src=avShot}catch(err){$('editMsg').textContent='Couldn’t read this image.'}};
 $('editForm').onsubmit=async e=>{
   e.preventDefault();const m=$('editMsg');m.className='msg';
-  const c=$('country').value;if(!c){m.className='msg err';m.textContent='Choose your country to continue.';return}
+  const c=$('country').value;
   if(!db||!me)return;
   const nm=$('uname').value.trim().slice(0,24);if(!nm){m.className='msg err';m.textContent='Pick a name to continue.';return}
   const data={name:nm,country:c,bio:$('bio').value.trim().slice(0,150),ts:Date.now()};const old=profs[me]||{};
@@ -953,6 +1024,7 @@ setInterval(()=>{if(!$('v-post').hidden)renderDial()},1000);
   const cl=window.claude;if(cl&&cl.use)[db,user]=await Promise.all([cl.use('db'),cl.use('user')]);
   if(user)me=await user.id();
   if(!viewing)viewing=me;
+  setTimeout(refreshPush,3000);
   if(!db){render();return}
   const timer=setTimeout(()=>{$('status').textContent='The data is taking a while to arrive…'},10e3);
   const sub=(col,set)=>db.collection(col).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));ver++;if(!s.metadata.fromCache){st[col]=true;clearTimeout(timer);$('status').textContent=''}render()},e=>{st.posts=true;$('status').textContent='Couldn’t reach the data.';render()});

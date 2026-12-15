@@ -16,6 +16,10 @@
   .auth input{width:100%;box-sizing:border-box;border:1px solid #ecebef;border-radius:16px;padding:13px 14px;font-size:16px;background:#f7f6f9}
   .auth button{width:100%;border:0;border-radius:999px;padding:15px;font-weight:700;font-size:16px;margin-top:18px;cursor:pointer;background:#ff4f6a;color:#fff}
   .auth .switch{background:none;color:#6f6b75;margin-top:8px;font-weight:600}
+  .gate .steps{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:10px}
+  .gate .steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;background:#f7f6f9;border-radius:18px;padding:12px}
+  .gate .steps li>b{width:34px;height:34px;border-radius:50%;background:#ff4f6a;color:#fff;display:grid;place-items:center;font-weight:800}
+  .gate .steps span{font-size:15px;line-height:1.4}
   .auth .err{color:#e5334b;font-size:14px;min-height:1.4em;margin:10px 0 0}`;
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 
@@ -65,6 +69,38 @@
     el.className = 'auth';
     el.innerHTML = `<div class="box"><div class="brand">rarity<b>.</b></div><p class="tag">Almost there.</p><p>Open <b>config.js</b> and paste your Supabase project URL and anon key, then reload this page.</p></div>`;
     document.body.appendChild(el);
+  }
+
+
+  /* ---------- install first: on a phone browser, guide people to the home screen app ---------- */
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  let bip = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; const b = document.getElementById('gInstall'); if (b) b.hidden = false; });
+  function installGate() {
+    let skipped = false; try { skipped = sessionStorage.getItem('rarity-skip-install') === '1'; } catch (e) {}
+    if (!isMobile || isStandalone() || skipped) return Promise.resolve();
+    return new Promise(resolve => {
+      const el = document.createElement('div');
+      el.className = 'auth gate';
+      const steps = isIOS
+        ? `<li><b>1</b><span>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</span></li>
+           <li><b>2</b><span>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></li>
+           <li><b>3</b><span>Open <b>Rarity</b> from your home screen and sign up there.</span></li>`
+        : `<li><b>1</b><span>Tap <b>Install</b> below, or open the Chrome menu (⋮) and choose <b>Install app</b>.</span></li>
+           <li><b>2</b><span>Open <b>Rarity</b> from your home screen and sign up there.</span></li>`;
+      el.innerHTML = `<div class="box">
+        <div class="brand">rarity<b>.</b></div>
+        <p class="tag">Rarity works best as an app on your home screen: full screen camera and notifications for every round.</p>
+        <ol class="steps">${steps}</ol>
+        <button type="button" id="gInstall" ${bip ? '' : 'hidden'}>Install Rarity</button>
+        <button type="button" class="switch" id="gSkip">Continue in the browser</button>
+      </div>`;
+      document.body.appendChild(el);
+      el.querySelector('#gInstall').onclick = async () => { if (!bip) return; bip.prompt(); try { await bip.userChoice; } catch (e) {} bip = null; el.querySelector('#gInstall').hidden = true; el.querySelector('.tag').textContent = 'Installed? Open Rarity from your home screen to sign up.'; };
+      el.querySelector('#gSkip').onclick = () => { try { sessionStorage.setItem('rarity-skip-install', '1'); } catch (e) {} el.remove(); resolve(); };
+    });
   }
 
   /* ---------- data layer ---------- */
@@ -165,6 +201,7 @@
     if (!configured || !window.supabase) { setupScreen(); return false; }
     sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await sb.auth.getSession();
+    if (!data.session) await installGate();
     session = data.session || await authScreen(sb);
     sb.auth.onAuthStateChange((_e, s) => { if (s) session = s; });
     return true;
