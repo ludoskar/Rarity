@@ -291,6 +291,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .light img{max-width:100%;max-height:100%;object-fit:contain}
 .lclose{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:28px;line-height:1;cursor:pointer}
 .photo{cursor:zoom-in}
+.acct{display:grid;gap:8px;margin:18px 0 6px;padding:16px;border-radius:24px;background:var(--card);text-align:center}
+.acct .btn{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.acct .signout{margin:0}
 .lgrules{font-size:14px;color:var(--mute);background:var(--card);border-radius:20px;padding:14px 16px;margin:18px 0}
 </style>
 </head>
@@ -428,6 +431,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
       <div class="coll" id="coll"></div>
       <div class="grid" id="pGrid"></div>
       <button class="btn" type="button" id="toColl" style="width:100%;margin-top:16px;background:var(--goldbg);color:var(--gold)">Rating, collection and trophies</button>
+      <div id="acctBox" class="acct"><span class="sub" id="acctEmail"></span><button class="btn" type="button" id="switchAcc">Switch account</button><button class="signout" type="button" id="signOut2">Sign out</button></div>
     </section>
     <p class="note" id="status"></p>
   </main>
@@ -788,7 +792,7 @@ function mentionHtml(t){return esc(t).replace(/@([A-Za-z0-9_]{2,24})/g,(m,h)=>{c
 function personRow(u){const c=posts.filter(p=>p.uid===u).length;return `<li><img src="${esc(avatar(u))}" alt=""><button type="button" class="nm" data-p="${esc(u)}">${esc(flag(ctry(u)))} ${esc(name(u))}<br><span class="sm">@${esc(handle(u))} · ${c} photo${c===1?'':'s'} · ${followers(u)} followers</span></button>${frBtn(u)}</li>`}
 function renderMe(){
   const u=viewing||me,own=u===me;
-  $('backMe').hidden=own||!me;$('toColl').hidden=!own;
+  $('backMe').hidden=own||!me;$('toColl').hidden=!own;$('acctBox').hidden=!own;if(own&&window.rarityAuth&&window.rarityAuth.email)$('acctEmail').textContent='Signed in as '+window.rarityAuth.email();
   if(!u){$('pName').textContent='Guest';$('pMeta').textContent='Sign in to get a profile';$('editForm').hidden=true;return}
   const pr=profs[u]||{},mine=posts.filter(p=>p.uid===u).sort((a,b)=>b.ts-a.ts),tot=mine.reduce((a,p)=>a+likeCount(p.id),0),gr=globalRank(u);
   $('pAv').src=avatar(u);$('pName').textContent=(flag(pr.country)?flag(pr.country)+' ':'')+name(u);
@@ -939,6 +943,8 @@ let seenW=null;try{seenW=localStorage.getItem('rarity-welcome')}catch(e){}
 if(!seenW)showW(true);
 
 $('signOut').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
+$('signOut2').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
+$('switchAcc').onclick=()=>{try{localStorage.removeItem('rarity-pending')}catch(e){}if(window.rarityAuth)window.rarityAuth.signOut()};
 /* boot */
 render();
 setInterval(()=>{renderTimer();renderBell();checkReveal();if(!$('v-post').hidden)renderPost()},30e3);

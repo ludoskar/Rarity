@@ -170,7 +170,7 @@
     return true;
   })();
 
-  window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); } };
+  window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); }, email: () => (session && session.user && session.user.email) || '' };
   window.claude = {
     use: async name => {
       const ok = await ready;
