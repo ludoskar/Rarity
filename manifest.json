@@ -1,7 +1,7 @@
 {
   "name": "Rarity",
   "short_name": "Rarity",
-  "description": "Be the best phone photographer. One shot every 48 hours.",
+  "description": "Be the best phone photographer. One shot every 36 hours.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
