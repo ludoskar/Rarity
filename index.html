@@ -437,6 +437,18 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .flip.idle{animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(-1deg)}}
 @media(prefers-reduced-motion:reduce){.rvs .flip,.rvs.eject .flip,.flip.idle,.cam.whirr,.vfn.pulse{animation:none;transform:none}}
+.welcome li div>span{display:block}
+.welcome .pbtn{display:block;width:auto!important;font-size:14px!important;padding:9px 16px!important;min-height:38px;margin-top:8px}
+.welcome .pbtn:disabled{opacity:1;background:var(--card);color:var(--mute)}
+#wDone{width:100%}
+.sheet:not([hidden]){animation:sfade .22s ease}
+.sheet:not([hidden])>.sin{animation:sup .3s cubic-bezier(.2,.85,.25,1)}
+.sin::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 10px}
+@keyframes sfade{from{background-color:rgba(23,22,28,0)}}
+@keyframes sup{from{transform:translateY(100%)}}
+main{overflow-x:clip}
+.view{will-change:auto}
+@media(prefers-reduced-motion:reduce){.sheet:not([hidden]),.sheet:not([hidden])>.sin{animation:none}}
 </style>
 </head>
 <body>
@@ -485,7 +497,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
     <p class="msg" id="sheetMsg"></p>
     <button class="btn gold" type="button" id="sheetPost" style="width:100%">Post it</button>
   </div></div>
-  <div class="welcome" id="welcome" hidden><div class="wi">
+  <div class="welcome" id="welcome" hidden><div class="wi" id="wIntro">
     <div class="hero">
       <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="6"/><g fill="#fff"><path d="M50 14 L72 26 L56 44Z"/><path d="M81 38 L81 62 L58 54Z"/><path d="M72 74 L50 86 L48 62Z"/><path d="M28 74 L19 52 L42 58Z"/><path d="M19 38 L33 18 L42 40Z"/></g></svg>
       <div class="wl">rarity.</div>
@@ -500,6 +512,15 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
       <li id="wInstall"><span class="nb"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><div><b>Put it on your home screen</b><span id="wInstallTxt">iPhone: Safari › Share › Add to Home Screen. Android: Chrome › menu › Install app.</span></div></li>
     </ul>
     <button class="btn gold" type="button" id="wGo">Let’s shoot</button>
+  </div><div class="wi" id="wPerm" hidden>
+    <div class="logo" style="font-size:34px">rarity<b>.</b></div>
+    <h2 style="margin:16px 0 4px">Two quick things</h2>
+    <p class="sub">So Rarity can show where your shots are taken and tell you when a round starts.</p>
+    <ul>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><b>Location</b><span>Only your city and country appear on your shots. You can remove it from any shot.</span><button class="btn gold pbtn" type="button" id="wLoc">Allow location</button></div></li>
+      <li><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Notifications</b><span id="wNotTxt">New rounds, your reveal, comments and every 10 likes. Never each like.</span><button class="btn gold pbtn" type="button" id="wNot">Allow notifications</button></div></li>
+    </ul>
+    <button class="btn" type="button" id="wDone">Continue</button>
   </div></div>
   <div class="reveal" id="reveal" hidden><div class="rv">
     <div class="rvstage" id="rvStage"></div>
@@ -645,6 +666,24 @@ const st={posts:false};
 const views=['feed','post','rank','friends','coll','me'];
 function go(v,uid){if(v==='me')viewing=uid||me;views.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav button[data-v]').forEach(b=>b.dataset.v===v&&(v!=='me'||viewing===me)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo(0,0);render()}
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{editing=false;go(b.dataset.v)});
+/* swipe left or right anywhere on a page to move between the five tabs, like Instagram */
+const TABS=['feed','rank','post','friends','me'];
+const curTab=()=>{const v=views.find(x=>!$('v-'+x).hidden)||'feed';return v==='coll'?'me':v};
+const overlayOpen=()=>['light','sheet','meMenu','vf','reveal','welcome','onb'].some(id=>!$(id).hidden)||!$('npanel').hidden;
+{let sx=null,sy=0,dx=0,t0=0,ax=null,sec=null;
+  const main=document.querySelector('main');
+  main.addEventListener('touchstart',e=>{if(e.touches.length!==1||overlayOpen()||e.target.closest('.cats,.ladder,.tiles,.podium .row,input,textarea,select,.dial')){sx=null;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;ax=null;t0=Date.now();sec=$('v-'+views.find(x=>!$('v-'+x).hidden))},{passive:true});
+  main.addEventListener('touchmove',e=>{if(sx===null)return;dx=e.touches[0].clientX-sx;const dy=e.touches[0].clientY-sy;
+    if(!ax&&Math.hypot(dx,dy)>10)ax=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';if(ax!=='x')return;e.preventDefault();
+    const i=TABS.indexOf(curTab()),edge=(i===0&&dx>0)||(i===TABS.length-1&&dx<0);sec.style.transition='none';sec.style.transform=`translateX(${edge?dx*.25:dx}px)`;sec.style.opacity=String(1-Math.min(.5,Math.abs(dx)/700))},{passive:false});
+  const end=()=>{if(sx===null)return;sx=null;if(ax!=='x'||!sec)return;const s0=sec,i=TABS.indexOf(curTab()),v=Math.abs(dx)/Math.max(1,Date.now()-t0),d=dx<0?1:-1,n=i+d;
+    if(n<0||n>=TABS.length||!(Math.abs(dx)>80||(v>.45&&Math.abs(dx)>35))){s0.style.transition='transform .22s cubic-bezier(.2,.85,.25,1),opacity .22s';s0.style.transform='';s0.style.opacity='';return}
+    swipeTo(TABS[n],d,s0)};
+  main.addEventListener('touchend',end);main.addEventListener('touchcancel',end)}
+function swipeTo(v,d,s0){s0.style.transition='transform .18s ease-in,opacity .18s';s0.style.transform=`translateX(${-d*100}%)`;s0.style.opacity='0';
+  setTimeout(()=>{s0.style.transition='';s0.style.transform='';s0.style.opacity='';editing=false;go(v);const s1=$('v-'+v);s1.style.transition='none';s1.style.transform=`translateX(${d*35}%)`;s1.style.opacity='0';void s1.offsetWidth;
+    s1.style.transition='transform .26s cubic-bezier(.2,.85,.25,1),opacity .2s';s1.style.transform='';s1.style.opacity='';setTimeout(()=>{s1.style.transition=''},300);
+    if(v==='post'&&db&&me&&!myPostThisRound()&&profs[me]&&profs[me].name)setTimeout(shootNow,260)},180)}
 function catBar(el,cur,fn,all){
   const quick=[...(all?['All']:[]),'Challenge','Meme'];if(!quick.includes(cur))quick.push(cur);const open=el.dataset.open==='1';
   el.innerHTML=`<div class="cats">${quick.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('')}<button type="button" class="more" aria-expanded="${open}">${open?'Less':'All categories'}</button></div>${open?`<div class="tiles">${[...(all?['All']:[]),...CATS].map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cur}"><svg class="i" viewBox="0 0 24 24"><path d="${ICON[c]}"/></svg>${esc(c)}</button>`).join('')}</div>`:''}`;
@@ -924,6 +963,15 @@ $('inviteBtn').onclick=async()=>{const url=location.origin+location.pathname,tex
   try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied')}catch(e){toast(url)}};
 $('toColl').onclick=()=>go('coll');
 $('meMenuClose').onclick=()=>{$('meMenu').hidden=true};
+/* bottom sheets slide down and away when you drag them, like a photo */
+function sheetDrag(sh,close){const sin=sh.querySelector('.sin');let y0=null,dy=0,t0=0,on=false;
+  const end=()=>{if(y0===null)return;const v=dy/Math.max(1,Date.now()-t0);y0=null;if(!on)return;on=false;sin.style.transition='transform .24s cubic-bezier(.2,.85,.25,1)';sh.style.transition='background-color .24s';
+    if(dy>110||(v>.5&&dy>40)){sin.style.transform='translateY(100%)';sh.style.backgroundColor='rgba(23,22,28,0)';setTimeout(()=>{close();sin.style.transform='';sin.style.transition='';sh.style.backgroundColor='';sh.style.transition=''},240)}
+    else{sin.style.transform='';sh.style.backgroundColor='';setTimeout(()=>{sin.style.transition='';sh.style.transition=''},260)}};
+  sin.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.tiles'))return;y0=e.touches[0].clientY;dy=0;t0=Date.now();on=false},{passive:true});
+  sin.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(!on&&dy>8&&sin.scrollTop<=0)on=true;if(!on)return;e.preventDefault();sin.style.transition='none';sin.style.transform=`translateY(${Math.max(0,dy)}px)`;sh.style.backgroundColor=`rgba(23,22,28,${.55*(1-Math.min(1,Math.max(0,dy)/400))})`},{passive:false});
+  sin.addEventListener('touchend',end);sin.addEventListener('touchcancel',end)}
+sheetDrag($('meMenu'),()=>{$('meMenu').hidden=true});
 $('meMenu').onclick=e=>{if(e.target.id==='meMenu')$('meMenu').hidden=true};
 $('miEdit').onclick=()=>{$('meMenu').hidden=true;editing=true;renderMe();setTimeout(()=>$('editForm').scrollIntoView({behavior:'smooth',block:'start'}),50)};
 $('miColl').onclick=()=>{$('meMenu').hidden=true;go('coll')};
@@ -1201,6 +1249,7 @@ async function saveToPhone(src){try{const blob=src instanceof Blob?src:dataBlob(
 $('shotBox').onclick=()=>{if($('cam').disabled)return;shootNow()};
 $('navShoot').onclick=shootNow;
 $('sheetClose').onclick=()=>{$('sheet').hidden=true;toast('Your shot is saved. Tap Shoot to post it.')};
+sheetDrag($('sheet'),()=>$('sheetClose').click());
 $('sheetPost').onclick=()=>{if(pending)postShot(pending.img)};
 $('vfClose').onclick=stopCam;
 $('vfFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';if(stream)stream.getTracks().forEach(t=>t.stop());openCam(false)};
@@ -1294,10 +1343,21 @@ $('rvCol').onclick=()=>{closeReveal();go('coll')};
 
 /* welcome */
 const showW=v=>{$('welcome').hidden=!v};
-$('logo').onclick=()=>showW(true);
-$('wGo').onclick=()=>{showW(false);try{localStorage.setItem('rarity-welcome','1')}catch(e){}};
+$('logo').onclick=()=>{$('wPerm').hidden=true;$('wIntro').hidden=false;showW(true)};
+/* after the concept: ask for location and notifications, one tap each */
+function permState(){const l=$('wLoc'),n=$('wNot');
+  if(lsGet('rarity-loc-ok')==='1'){l.textContent='Location on';l.disabled=true}
+  if(!pushOK()){n.hidden=true;$('wNotTxt').textContent=isIOS&&!standalone()?'Add Rarity to your home screen first, then turn notifications on from the menu.':'This browser can’t show notifications.'}
+  else if(Notification.permission==='granted'){n.textContent='Notifications on';n.disabled=true}
+  else if(Notification.permission==='denied'){n.textContent='Blocked in your phone settings';n.disabled=true}}
+$('wGo').onclick=()=>{lsSet('rarity-welcome','1');if(lsGet('rarity-perm')==='1'){showW(false);return}$('wIntro').hidden=true;$('wPerm').hidden=false;$('welcome').scrollTop=0;permState()};
+$('wLoc').onclick=()=>{if(!('geolocation' in navigator)){$('wLoc').textContent='Not available here';$('wLoc').disabled=true;return}
+  navigator.geolocation.getCurrentPosition(()=>{lsSet('rarity-loc-ok','1');lsSet('rarity-loc','on');permState();locate()},()=>{$('wLoc').textContent='Blocked: allow it in your settings';$('wLoc').disabled=true},{timeout:15000,maximumAge:6e5})};
+$('wNot').onclick=async()=>{await enablePush();permState()};
+$('wDone').onclick=()=>{lsSet('rarity-perm','1');showW(false);$('wPerm').hidden=true;$('wIntro').hidden=false};
 let seenW=null;try{seenW=localStorage.getItem('rarity-welcome')}catch(e){}
 if(!seenW)showW(true);
+else if(lsGet('rarity-perm')!=='1'){$('wIntro').hidden=true;$('wPerm').hidden=false;showW(true);setTimeout(permState,0)}
 
 $('signOut').onclick=()=>{editing=false;avShot=null;renderMe()};
 $('signOut2').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
