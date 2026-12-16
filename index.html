@@ -62,7 +62,7 @@ h3{font:22px/1.2 Sora,Inter,system-ui,sans-serif;margin:24px 0 8px;font-weight:4
 .cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .post{margin:6px 0 26px}
 .ph{display:flex;align-items:center;gap:10px;padding:8px 0}
-.ph img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.ph img{flex:none;aspect-ratio:1;width:36px;height:36px;border-radius:50%;object-fit:cover}
 .ph .who{font-weight:600;font-size:15px;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .ph .meta{color:var(--mute);font-size:13px}
 .ph .tag{margin-left:auto}
@@ -98,7 +98,7 @@ h3{font:22px/1.2 Sora,Inter,system-ui,sans-serif;margin:24px 0 8px;font-weight:4
 .tierlbl{position:absolute;top:14px;left:14px;z-index:1;font-weight:700;font-size:12px;padding:3px 8px;border-radius:6px}
 .coll{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .cc{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
-.gi{border:0;padding:4px;border-radius:9px;cursor:pointer;position:relative;display:block}
+.gi{overflow:hidden;border:0;padding:4px;border-radius:9px;cursor:pointer;position:relative;display:block}
 .gi img{display:block}
 .gi .tb{position:absolute;left:8px;bottom:8px;font-size:10px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;padding:1px 5px;border-radius:4px}
 .reveal{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 40%,#2a2520,#0b0a09);color:#f3efe6;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);overflow:auto}
@@ -124,7 +124,7 @@ h3{font:22px/1.2 Sora,Inter,system-ui,sans-serif;margin:24px 0 8px;font-weight:4
 .flip.turned .fl{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:6px;padding:12px 12px 0;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .front{background:#f7f4ee}
-.back{transform:rotateY(180deg)}
+.bface{transform:rotateY(180deg)}
 .face img{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:2px}
 .front img{filter:brightness(.04) sepia(1);transition:filter 1.8s ease}
 .front.dev img{filter:none}
@@ -170,8 +170,10 @@ h3{font:22px/1.2 Sora,Inter,system-ui,sans-serif;margin:24px 0 8px;font-weight:4
 .empty .e1{font:26px/1.15 Sora,Inter,system-ui,sans-serif;color:var(--ink);margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
-.prof{display:flex;align-items:center;gap:14px;margin-top:20px}
-.prof>img{width:72px;height:72px;border-radius:50%;object-fit:cover}
+.prof{display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap}
+.prof>img{width:72px;height:72px;flex:none;aspect-ratio:1;border-radius:50%;object-fit:cover}
+.prof>div{flex:1;min-width:0}
+.prof .nmrow{overflow-wrap:anywhere}
 .prof .nmrow{font:28px/1.1 Sora,Inter,system-ui,sans-serif;letter-spacing:-.02em}
 .bio{margin:12px 0 0;white-space:pre-wrap}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
@@ -186,7 +188,7 @@ h3{font:22px/1.2 Sora,Inter,system-ui,sans-serif;margin:24px 0 8px;font-weight:4
 .badge.lock{opacity:.4}
 .people{list-style:none;margin:0;padding:0}
 .people li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
-.people img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.people img{flex:none;aspect-ratio:1;width:40px;height:40px;border-radius:50%;object-fit:cover}
 .people .nm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;text-align:left;cursor:pointer;padding:0}
 .people .sm{color:var(--mute);font-size:13px;font-weight:400}
 .avpick{display:flex;align-items:center;gap:12px;cursor:pointer}
@@ -269,7 +271,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .zones b{display:block;font:700 22px/1.1 Sora,Inter,sans-serif;color:var(--ink)}
 .grp{list-style:none;margin:0;padding:0}
 .grp li{display:grid;grid-template-columns:28px 40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-.grp img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.grp img{flex:none;aspect-ratio:1;width:40px;height:40px;border-radius:50%;object-fit:cover}
 .grp .n{font-weight:700;color:var(--mute);text-align:center}
 .grp .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grp .mv{font-size:13px;font-weight:700;white-space:nowrap}
@@ -318,6 +320,30 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .ob input[type=text],.ob select,.ob textarea{width:100%;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);font-size:16px}
 .ob .avpick{display:flex;align-items:center;gap:14px;margin-top:18px}
 .ob .avpick img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--card);border:2px dashed var(--line)}
+@media(max-width:430px){
+ h2{font-size:26px}h3{font-size:19px}
+ .logo{font-size:24px}
+ .chip{font-size:12px;padding:6px 10px}
+ header{padding-top:10px;padding-bottom:10px}
+ .prof>img{width:60px;height:60px}
+ .prof .nmrow{font-size:22px}
+ #pFr:has(.fr){flex-basis:100%;margin-left:0!important}
+ #pFr:has(.more3){align-self:flex-start}
+ .stats{gap:6px}.stats div{padding:10px 4px}.stats b{font-size:20px}.stats span{font-size:12px}
+ .badges{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .badge svg{width:36px;height:36px}.badge b{font-size:12px}.badge span{font-size:11px;line-height:1.3}
+ .coll .cc{font-size:12px;padding:4px 8px}
+ .defi .t{font-size:18px}
+ .rbig{font-size:40px}
+ .ptsrow b{font-size:18px}
+ .lg-hero{grid-template-columns:90px minmax(0,1fr)}.lg-hero svg{width:90px}.lg-name{font-size:26px}
+ nav button{font-size:11px}
+}
+.menu .mi{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:15px 16px;font-weight:600;font-size:16px;margin-bottom:8px;cursor:pointer}
+.menu .danger{color:#e5334b}
+.more3{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none}
+.more3 svg{width:22px;height:22px}
+#pAv{cursor:pointer}
 .lgrules{font-size:14px;color:var(--mute);background:var(--card);border-radius:20px;padding:14px 16px;margin:18px 0}
 </style>
 </head>
@@ -329,6 +355,15 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   </header>
   <div class="npanel" id="npanel" hidden></div>
   <div class="toast" id="toast" hidden role="status"></div>
+  <div class="sheet" id="meMenu" hidden><div class="sin menu">
+    <div class="sh-top"><b>Account</b><button type="button" class="fr" id="meMenuClose">Close</button></div>
+    <p class="sub" id="acctEmail" style="margin:0 0 10px"></p>
+    <button type="button" class="mi" id="miEdit">Edit profile</button>
+    <button type="button" class="mi" id="miColl">Rating and collection points</button>
+    <button type="button" class="mi" id="miPush">Turn on notifications</button>
+    <button type="button" class="mi" id="switchAcc">Switch account</button>
+    <button type="button" class="mi danger" id="signOut2">Sign out</button>
+  </div></div>
   <div class="onb" id="onb" hidden><form class="ob" id="onbForm" novalidate>
     <div class="logo" style="font-size:34px">rarity<b>.</b></div>
     <h2 style="margin:16px 0 4px">Set up your profile</h2>
@@ -462,16 +497,15 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
         <textarea id="bio" rows="2" maxlength="150" placeholder="What do you like to shoot?"></textarea>
         <p class="msg" id="editMsg"></p>
         <button class="btn gold" type="submit" style="width:100%;margin-top:12px">Save profile</button>
-        <button class="signout" type="button" id="signOut">Sign out</button>
+        <button class="signout" type="button" id="signOut">Cancel</button>
       </form>
       <div class="stats"><div><b id="stPosts">0</b><span>photos</span></div><div><b id="stLikes">0</b><span>rating</span></div><div><b id="stFol">0</b><span>followers</span></div><div><b id="stRank">–</b><span>global</span></div></div>
-      <h3>Badges</h3>
-      <div class="badges" id="badges"></div>
       <h3>Collection</h3>
       <div class="coll" id="coll"></div>
       <div class="grid" id="pGrid"></div>
-      <button class="btn" type="button" id="toColl" style="width:100%;margin-top:16px;background:var(--goldbg);color:var(--gold)">Rating, collection and trophies</button>
-      <div id="acctBox" class="acct"><span class="sub" id="acctEmail"></span><button class="btn" type="button" id="switchAcc">Switch account</button><button class="signout" type="button" id="signOut2">Sign out</button></div>
+      <h3>Badges</h3>
+      <div class="badges" id="badges"></div>
+      <button type="button" id="toColl" hidden></button>
     </section>
     <p class="note" id="status"></p>
   </main>
@@ -726,6 +760,11 @@ $('inviteBtn').onclick=async()=>{const url=location.origin+location.pathname,tex
   try{if(navigator.share){await navigator.share({title:'Rarity',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied')}catch(e){toast(url)}};
 $('toColl').onclick=()=>go('coll');
+$('meMenuClose').onclick=()=>{$('meMenu').hidden=true};
+$('meMenu').onclick=e=>{if(e.target.id==='meMenu')$('meMenu').hidden=true};
+$('miEdit').onclick=()=>{$('meMenu').hidden=true;editing=true;renderMe();setTimeout(()=>$('editForm').scrollIntoView({behavior:'smooth',block:'start'}),50)};
+$('miColl').onclick=()=>{$('meMenu').hidden=true;go('coll')};
+$('miPush').onclick=()=>{$('meMenu').hidden=true;enablePush()};
 $('backColl').onclick=()=>go('me');
 function renderColl(){
   if(!me){$('cRating').textContent='–';return}
@@ -737,10 +776,10 @@ function renderColl(){
   $('cPts').innerHTML=Object.keys(cnt).map(k=>`<div style="background:${TIERS[k].g};color:${TXT[k]}"><b>${cnt[k]}</b>${TIERS[k].n}<br>+${PTS[k]} each</div>`).join('');
   tiered.sort((a,b)=>(a.t?ORDER[a.t]:9)-(b.t?ORDER[b.t]:9)||b.n-a.n||b.p.ts-a.p.ts);
   $('cGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">Your first shot lands here after its reveal.</p>';
-  $('cGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(p&&tierOf(p))playReveal(p,false)});
+  $('cGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(!p)return;if(p.uid!==me&&rnd(p)===curRound()&&!myPostThisRound()){toast('Post your shot to see this round');return}openLight(p.img)});
   $('cBadges').innerHTML=badgeTiles(me,true)}
 function badgeTiles(u,own){const all=badgesFor(u),ok=all.filter(b=>b.ok),hidden=all.length-ok.length;
-  return ok.map(b=>`<div class="badge">${medalSvg(b)}<b>${esc(b.t)}</b><span>${esc(b.d)}</span></div>`).join('')+(own&&hidden?`<div class="badge lock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#d9d7de"/><text x="22" y="28" text-anchor="middle" font-family="Sora,Inter,sans-serif" font-weight="800" font-size="16" fill="#fff">?</text></svg><b>${hidden} secret</b><span>Find them by playing</span></div>`:'')+(!ok.length&&!own?'<p class="sub">No badges yet.</p>':'')}
+  return ok.map(b=>`<div class="badge">${medalSvg(b)}<b>${esc(b.t)}</b><span>${esc(b.d)}</span></div>`).join('')+(own&&hidden?`<div class="badge lock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#d9d7de"/><text x="22" y="28" text-anchor="middle" font-family="Sora,Inter,sans-serif" font-weight="800" font-size="16" fill="#fff">?</text></svg><b>${hidden} secret</b><span>Find them by playing</span></div>`:'')+(!ok.length&&!own?'<p class="sub" style="grid-column:1/-1">No badges yet.</p>':'')}
 const medalSvg=b=>`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="${b.c}"/><circle cx="22" cy="22" r="15" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><text x="22" y="27" text-anchor="middle" font-family="Sora,Inter,sans-serif" font-weight="800" font-size="${b.n.length>3?9:b.n.length>2?11:14}" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="1.5" paint-order="stroke">${esc(b.n)}</text></svg>`;
 
 /* rarity tiers, given to every photo when its round is revealed */
@@ -895,14 +934,15 @@ function mentionHtml(t){return esc(t).replace(/@([A-Za-z0-9_]{2,24})/g,(m,h)=>{c
 function personRow(u){const c=posts.filter(p=>p.uid===u).length;return `<li><img src="${esc(avatar(u))}" alt=""><button type="button" class="nm" data-p="${esc(u)}">${esc(flag(ctry(u)))} ${esc(name(u))}<br><span class="sm">@${esc(handle(u))} · ${c} photo${c===1?'':'s'} · ${followers(u)} followers</span></button>${frBtn(u)}</li>`}
 function renderMe(){
   const u=viewing||me,own=u===me;
-  $('backMe').hidden=own||!me;$('toColl').hidden=!own;$('acctBox').hidden=!own;if(own&&window.rarityAuth&&window.rarityAuth.email)$('acctEmail').textContent='Signed in as '+window.rarityAuth.email();
+  $('backMe').hidden=own||!me;if(own&&window.rarityAuth&&window.rarityAuth.email)$('acctEmail').textContent='Signed in as '+window.rarityAuth.email();
   if(!u){$('pName').textContent='Guest';$('pMeta').textContent='Sign in to get a profile';$('editForm').hidden=true;return}
   const pr=profs[u]||{},mine=posts.filter(p=>p.uid===u).sort((a,b)=>b.ts-a.ts),tot=mine.reduce((a,p)=>a+likeCount(p.id),0),gr=globalRank(u);
   $('pAv').src=avatar(u);$('pName').textContent=(flag(pr.country)?flag(pr.country)+' ':'')+name(u);
   $('pMeta').textContent=LEAGUES[leagues().lv[u]||0]+' · '+(pr.country?cname(pr.country):'No country yet')+' · @'+handle(u)+' · '+following(u).size+' following';
   $('pBio').textContent=pr.bio||(own?'':'');$('pBio').hidden=!pr.bio;
-  $('pFr').innerHTML=own?`<button type="button" class="fr" id="editBtn">${editing?'Close':'Edit'}</button>`:frBtn(u);
-  if(own)$('editBtn').onclick=()=>{editing=!editing;renderMe()};
+  $('pFr').innerHTML=own?`<button type="button" class="more3" id="editBtn" aria-label="Account menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`:frBtn(u);
+  if(own)$('editBtn').onclick=()=>{$('miPush').hidden=!(typeof pushOK==='function'&&pushOK()&&Notification.permission!=='granted');$('meMenu').hidden=false};
+  $('pAv').onclick=()=>{if(profs[u]&&profs[u].avatar)openLight(profs[u].avatar)};
   const showEdit=own&&editing;$('editForm').hidden=!showEdit;
   if(showEdit&&!$('editForm').dataset.filled){$('country').value=pr.country||'';$('bio').value=pr.bio||'';$('uname').value=pr.name||'';$('avPrev').src=avShot||avatar(u);$('editTitle').textContent=pr.country&&pr.name?'Edit your profile':'Set up your profile: pick a name and your country flag';$('editForm').dataset.filled='1'}
   if(!showEdit)delete $('editForm').dataset.filled;
@@ -912,7 +952,7 @@ function renderMe(){
   const cnt={L:0,E:0,R:0,C:0};tiered.forEach(x=>{if(x.t)cnt[x.t]++});
   $('coll').innerHTML=Object.keys(cnt).map(k=>`<span class="cc" style="background:${TIERS[k].g};color:${TXT[k]}">${cnt[k]} ${TIERS[k].n}</span>`).join('');
   $('pGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"${!own&&!x.t&&!myPostThisRound()?' style="filter:blur(14px)"':''}><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">No photos yet.</p>';
-  $('pGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(p&&tierOf(p))playReveal(p,false)});
+  $('pGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(!p)return;if(p.uid!==me&&rnd(p)===curRound()&&!myPostThisRound()){toast('Post your shot to see this round');return}openLight(p.img)});
   wire($('v-me'));
 }
 
@@ -1022,7 +1062,7 @@ function playReveal(p,anim){
   rvT.forEach(clearTimeout);rvT=[];
   const t=tierOf(p)||'C',T=TIERS[t],s=tierStats(p),stg=$('rvStage'),tx=$('rvTxt'),sub=$('rvSub');
   $('reveal').hidden=false;$('rvBtns').hidden=true;
-  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face back" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} likes · #${s.pos} of ${s.of} in ${esc(p.cat)}</span></div></div></div></div>`;
+  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} likes · #${s.pos} of ${s.of} in ${esc(p.cat)}</span></div></div></div></div>`;
   const ending=()=>{tx.textContent=T.n+'!';const rp=rnd(p),lh=((rp%SR)+SR)%SR===SR-1?(leagues().hist[me]||[]).find(x=>x.s===seasonOf(rp)):null;sub.textContent=`Added to your collection${lh?' · League: '+mvTxt(lh):''}`;$('rvBtns').hidden=false};
   let reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
   if(!anim||reduce){stg.innerHTML=card(true);ending();if(!anim)sub.textContent=`Round ${rnd(p)+1} · ${p.cat}`;return}
@@ -1045,7 +1085,7 @@ $('wGo').onclick=()=>{showW(false);try{localStorage.setItem('rarity-welcome','1'
 let seenW=null;try{seenW=localStorage.getItem('rarity-welcome')}catch(e){}
 if(!seenW)showW(true);
 
-$('signOut').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
+$('signOut').onclick=()=>{editing=false;avShot=null;renderMe()};
 $('signOut2').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
 $('switchAcc').onclick=()=>{try{localStorage.removeItem('rarity-pending')}catch(e){}if(window.rarityAuth)window.rarityAuth.signOut()};
 /* boot */
