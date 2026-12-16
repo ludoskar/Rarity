@@ -1377,7 +1377,7 @@ async function toggleFollow(u,ok){if(!db||!me||fbusy||u===me)return;if(isFollowi
 
 /* the reveal: countdown hits zero, a Polaroid prints, develops, shakes and flips to show its rarity */
 let revealShown=false,rvPending=null,rvT=[];
-function tierStats(p){const r=rnd(p),n=likeCount(p.id),rs=roundStat(r),above=rs.ns.filter(x=>x>n).length;return{n,pct:Math.round(100*n/Math.max(1,rs.players-1)),top:Math.max(1,Math.ceil(100*(above+1)/Math.max(1,rs.n))),avg:rs.mean}}
+function tierStats(p){const r=rnd(p),n=likeCount(p.id),rs=roundStat(r),above=rs.ns.filter(x=>x>n).length;return{n,pct:Math.round(100*n/Math.max(1,rs.players-1)),top:Math.max(1,Math.ceil(100*(above+1)/Math.max(1,rs.n))),avg:rs.mean,rank:above+1,of:rs.n}}
 function checkReveal(){
   if(document.hidden)return;
   if(revealShown||!me||!seenLoaded||!st.posts||!st.likes)return;
@@ -1391,7 +1391,7 @@ function playReveal(p,anim){
   rvT.forEach(clearTimeout);rvT=[];rvCur=anim?{p}:null;
   const t=tierOf(p)||'C',T=TIERS[t],s=tierStats(p),stg=$('rvStage'),tx=$('rvTxt'),sub=$('rvSub');
   $('reveal').hidden=false;$('rvBtns').hidden=true;
-  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} like${s.n===1?'':'s'} · top ${s.top}% of the round</span></div></div></div></div>`;
+  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} like${s.n===1?'':'s'} · #${s.rank} of ${s.of} this round</span></div></div></div></div>`;
   const ending=()=>{tx.textContent=T.n+'!';const rp=rnd(p),lh=((rp%SR)+SR)%SR===SR-1?(leagues().hist[me]||[]).find(x=>x.s===seasonOf(rp)):null;sub.textContent=`Liked by ${s.pct}% of the round’s players (average shot: ${s.avg.toFixed(1)} likes). Added to your collection${lh?' · League: '+mvTxt(lh):''}`;$('rvBtns').hidden=false};
   let reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
   if(!anim||reduce){stg.innerHTML=card(true);ending();if(!anim)sub.textContent=`Round ${rnd(p)+1} · ${p.cat}`;return}
