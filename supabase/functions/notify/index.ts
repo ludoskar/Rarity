@@ -2,6 +2,7 @@
 // - type "comment": someone commented (sent by the database when a comment is saved)
 // - type "tick": every hour (sent by the database clock): new round + challenge, 12 h and 2 h reminders, likes so far
 // - type "test": one test notification to one player (uid)
+// - every hour: "3 friends posted" for players who have not posted yet, each time 3 more of the people they follow post
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 
@@ -84,6 +85,28 @@ Deno.serve(async (req) => {
       const todo = all.filter((x: any) => !posted.has(x.uid));
       const msg = left === 12 ? { title: "12 hours left", body: `Your shot is still waiting. Challenge: ${defi}` } : { title: "Last 2 hours", body: `Take your shot before the round closes. Challenge: ${defi}` };
       n += await send(todo, { ...msg, tag: "round" });
+    }
+    {
+      // friends posted: nudge people who have not posted yet, each time 3 more of the people they follow have posted this round
+      const posted = new Set(roundPosts.map((p: any) => p.data.uid));
+      const { data: fl } = await sb.from("docs").select("data").eq("col", "follows");
+      const follows: Record<string, Set<string>> = {};
+      (fl || []).forEach((f: any) => { const d = f.data || {}; if (d.from && d.to) (follows[d.from] = follows[d.from] || new Set()).add(d.to); });
+      const prof = await profiles();
+      for (const x of all) {
+        if (posted.has(x.uid)) continue;
+        const fr = [...(follows[x.uid] || [])].filter((u) => posted.has(u));
+        if (fr.length < 3) continue;
+        const col = "data/users/" + x.uid;
+        const { data: st } = await sb.from("docs").select("data").eq("col", col).eq("id", "fpush").limit(1);
+        const prev = st && st[0] && st[0].data && st[0].data.round === r ? st[0].data.n || 0 : 0;
+        const step = Math.floor(fr.length / 3) * 3;
+        if (step <= prev) continue;
+        const names = fr.slice(-3).map((u) => (prof[u] && prof[u].name) || "A friend");
+        const sent = await send([x], { title: `${fr.length} friends posted this round`, body: `${names.join(", ")} shared their shot. Your turn: ${defi}`, tag: "friends" });
+        n += sent;
+        await sb.from("docs").upsert({ col, id: "fpush", owner: x.uid, data: { round: r, n: step }, updated_at: new Date().toISOString() });
+      }
     }
     if (since === 12 || since === 24) {
       // likes so far on each person's shot this round: only the number, the details stay secret until the reveal
