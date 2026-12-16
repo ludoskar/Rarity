@@ -207,6 +207,8 @@
     return true;
   })();
 
+  /* pull to refresh: reload every collection the app is watching */
+  window.rarityRefresh = () => Promise.all(Object.keys(cols).filter(c => cols[c].subs.size).map(c => load(c)));
   window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); }, email: () => (session && session.user && session.user.email) || '' };
   window.claude = {
     use: async name => {
