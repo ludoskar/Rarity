@@ -464,6 +464,7 @@ html,body{overscroll-behavior-y:none}
 .unfin{text-align:center}
 .unfav{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:6px auto 10px}
 .unft{display:block;font:700 22px/1.2 Sora,Inter,sans-serif}
+.like.closed,.lk.closed{opacity:.55}
 </style>
 </head>
 <body>
@@ -910,7 +911,7 @@ function renderLight(){
   bar.hidden=false;
   bar.innerHTML=`<div><button type="button" class="lwho" data-u="${esc(p.uid)}"><img src="${esc(avatar(p.uid))}" alt=""><span><b>${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${t?`<span class="ltier" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}</b><span>${esc(p.cat)} · round ${rnd(p)+1} · ${esc(ago(p.ts))}${p.place?' · 📍 '+esc(placeTxt(p)):''}</span></span></button>
   ${p.caption?`<p class="lcap">${esc(p.caption)}</p>`:''}
-  <div class="lacts"><button type="button" class="lk${lk?' liked':''}${sp?' super':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button><button type="button" class="lc" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button>${own?'<button type="button" class="lsave" aria-label="Save to my phone"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>':''}<span class="hint">${hid?'Likes stay hidden until the reveal':own?'Your shot':sp?'Super liked':'Hold ♥ for a Super like'}</span></div></div>`;
+  <div class="lacts"><button type="button" class="lk${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button><button type="button" class="lc" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button>${own?'<button type="button" class="lsave" aria-label="Save to my phone"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>':''}<span class="hint">${hid?'Likes stay hidden until the reveal':likeClosed(p.id)?'Round over: likes closed':own?'Your shot':sp?'Super liked':'Hold ♥ for a Super like'}</span></div></div>`;
   bar.querySelector('.lwho').onclick=()=>{const u=p.uid;closeLight();setTimeout(()=>go('me',u),250)};
   const lb=bar.querySelector('.lk');let hold=null,fired=false;
   lb.onpointerdown=()=>{fired=false;clearTimeout(hold);hold=setTimeout(()=>{fired=true;superLike(p.id,$('lstage'))},550)};
@@ -1056,19 +1057,20 @@ const medalSvg=b=>`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill=
 /* rarity tiers, given to every photo when its round is revealed */
 const TIERS={L:{n:'Legendary',c:'#e0b13c',g:'linear-gradient(135deg,#fff1b8,#e0b13c 35%,#b8860b 65%,#f6d77a)'},E:{n:'Epic',c:'#8a5cd0',g:'linear-gradient(135deg,#c7a8f5,#8a5cd0 50%,#5a2fa0)'},R:{n:'Rare',c:'#3c8ce0',g:'linear-gradient(135deg,#a8d0f8,#3c8ce0 50%,#1d5ea8)'},C:{n:'Common',c:'#b5afa5',g:'linear-gradient(135deg,#e4e0d8,#a39d93)'}};
 const TXT={L:'#141210',E:'#fff',R:'#fff',C:'#141210'},ORDER={L:0,E:1,R:2,C:3};
-/* rarity: every revealed shot is compared with all the other shots of its round.
-   Its score is the share of that round's players who liked it (a Super like counts 5), set against
-   the round's average and spread. Far above the average (about the top 1% of a normal crowd) is Legendary,
-   then Epic (about 5%), Rare (about 20%), the rest Common. The bar moves with the crowd, so with 10 players
-   or 1,000 you have to stand out from what everyone else got, followers or not. */
-const ZCUT={L:2.33,E:1.64,R:.84};
+/* rarity: the shots of a round are ranked by likes (a Super like counts 5; ties go to more Super likes, then the earlier shot).
+   A few at the top turn Legendary, then Epic, Rare and Common. Legendary and Epic grow with the square root of the crowd,
+   so they stay a small minority: 10 shots give 1 Legendary, 2 Epic, 3 Rare, 4 Common; 100 give 3, 7, 30, 60;
+   1,000 give about 11, 21, 300. A shot with no likes is always Common. */
+function quotas(n){const q=Math.sqrt(n);const L=n?Math.max(1,Math.round(q/3)):0,E=n>1?Math.max(1,Math.round(2*q/3)):0,Rr=Math.round(n*.3);return{L,E:Math.min(E,n-L),R:Math.min(Rr,Math.max(0,n-L-E))}}
+function roundTiers(r){const c=cache();c.rt=c.rt||{};if(c.rt[r])return c.rt[r];
+  const sup=id=>likes.filter(l=>l.post===id&&l.super).length;
+  const ps=posts.filter(x=>c.pr[x.id]===r).map(x=>({p:x,n:likeCount(x.id),s:sup(x.id)})).sort((a,b)=>b.n-a.n||b.s-a.s||a.p.ts-b.p.ts);
+  const q=quotas(ps.length),out={};ps.forEach((x,i)=>{out[x.p.id]=!x.n?'C':i<q.L?'L':i<q.L+q.E?'E':i<q.L+q.E+q.R?'R':'C'});return c.rt[r]=out}
 function roundStat(r){const c=cache();c.rs=c.rs||{};if(c.rs[r])return c.rs[r];
   const ps=posts.filter(x=>c.pr[x.id]===r),ids=new Set(ps.map(x=>x.id)),players=new Set([...ps.map(x=>x.uid),...likes.filter(l=>ids.has(l.post)).map(l=>l.uid)]).size,
     ns=ps.map(x=>likeCount(x.id)),k=ns.length||1,mean=ns.reduce((a,b)=>a+b,0)/k,sd=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/k);
   return c.rs[r]={players,mean,sd,ns,n:ps.length}}
-function tierOf(p){const c=cache();if(p.id in c.tier)return c.tier[p.id];let res=null;
-  if(revealed(p.id)){const s=roundStat(rnd(p)),n=likeCount(p.id),z=s.sd?(n-s.mean)/s.sd:0;res=!n?'C':z>=ZCUT.L?'L':z>=ZCUT.E?'E':z>=ZCUT.R?'R':'C'}
-  return c.tier[p.id]=res}
+function tierOf(p){const c=cache();if(p.id in c.tier)return c.tier[p.id];const res=revealed(p.id)?(roundTiers(rnd(p))[p.id]||'C'):null;return c.tier[p.id]=res}
 const pt=(r,a)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(2));
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 function dialSvg(left){const f=Math.min(1,Math.max(0,1-left/WINDOW)),done=Math.floor(f*36),h=24-f*16,rot=f*120,D=document.documentElement.dataset.theme==='dark',K=D?{a:'#ddd2ff',b:'#b49cff',face:'#17161c',edge:'#2a2831',tick:'#3a3843',in:'#1d1c23',blade:'#25232c',bl:'#3a3843'}:{a:'#ff9db0',b:'#ff4f6a',face:'#fff',edge:'#ecebef',tick:'#dcdae0',in:'#f7f6f9',blade:'#ffffff',bl:'#d9d7de'};let s=`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="lg"><stop offset="0" stop-color="${K.a}"/><stop offset="1" stop-color="${K.b}"/></radialGradient></defs><circle cx="50" cy="50" r="48.5" fill="${K.face}" stroke="${K.edge}" stroke-width="1"/>`;
@@ -1142,7 +1144,7 @@ function postCard({p,why}){
   return `<article class="post" data-id="${esc(p.id)}">
   <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · 📍 ${esc(placeTxt(p))}`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
   <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
-  <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button>
+  <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':givenThisRound()<GOAL?`${givenThisRound()}/${GOAL} likes to unlock Super like`:'Hold ♥ for a Super like'}</span></div>
   ${hid?`<p class="sub" style="font-size:13px;margin:0 0 6px">Likes stay hidden until the round ends · reveal in ${esc(hm(roundLeft()))}</p>`:''}
   ${p.caption?`<p class="cap"><b>${esc(name(p.uid))}</b> ${esc(p.caption)}</p>`:''}
@@ -1180,7 +1182,7 @@ function renderFeed(){
     ph.onpointerdown=e=>{lpDone=false;lp0={x:e.clientX,y:e.clientY};clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;clearTimeout(ct);if(navigator.vibrate)try{navigator.vibrate(12)}catch(e2){}openMe()},380)};
     ph.onpointermove=e=>{if(lp0&&Math.hypot(e.clientX-lp0.x,e.clientY-lp0.y)>10)clearTimeout(lpT)};
     ph.onpointerup=ph.onpointercancel=ph.onpointerleave=()=>clearTimeout(lpT);ph.oncontextmenu=e=>e.preventDefault();
-    ph.onclick=()=>{if(lpDone){lpDone=false;return}clearTimeout(ct);ct=setTimeout(openMe,260)};ph.ondblclick=()=>{clearTimeout(ct);pop.classList.remove('go');void pop.offsetWidth;pop.classList.add('go');if(!iLiked(id))toggleLike(id)};
+    ph.onclick=()=>{if(lpDone){lpDone=false;return}clearTimeout(ct);ct=setTimeout(openMe,260)};ph.ondblclick=()=>{clearTimeout(ct);pop.classList.remove('go');void pop.offsetWidth;pop.classList.add('go');if(likeClosed(id)){toast('This round is over: likes are closed.');return}if(!iLiked(id))toggleLike(id)};
     el.querySelector('.tog').onclick=()=>{openComs.has(id)?openComs.delete(id):openComs.add(id);renderFeed()};
     const fm=el.querySelector('.cform');if(fm)fm.onsubmit=e=>{e.preventDefault();const t=fm.querySelector('input').value.trim();if(t)addComment(id,t)}});
 }
@@ -1198,7 +1200,7 @@ function renderPost(){
 function renderRank(){
   document.querySelectorAll('#v-rank .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===rankMode));
   $('leagueBox').hidden=rankMode!=='league';$('listBox').hidden=rankMode==='league';if(rankMode==='league')return;
-  $('rankSub').textContent={photos:'The revealed results of the last round, category by category.',rep:'Rarity compares your likes with what everyone else got in the same round: far above the average turns Legendary (about the top 1%), then Epic (5%) and Rare (20%). Your rating is your whole collection: Legendary 100, Epic 40, Rare 15, Common 5.',country:'Countries, ranked by the rating of their photographers.'}[rankMode];
+  $('rankSub').textContent={photos:'The revealed results of the last round, category by category.',rep:'At each reveal, the shots of the round are ranked by likes. Only a few at the top turn Legendary, then Epic, Rare and Common: with 10 shots that is 1, 2, 3 and 4. Your rating is your whole collection: Legendary 100, Epic 40, Rare 15, Common 5.',country:'Countries, ranked by the rating of their photographers.'}[rankMode];
   $('rankCats').hidden=rankMode==='country';
   if(rankMode==='photos')catBar($('rankCats'),rankCat,c=>{rankCat=c;renderRank()},false);
   else if(rankMode==='rep'){$('rankCats').innerHTML=`<div class="cats"><button type="button" data-s="all" aria-pressed="${ratingScope==='all'}">Everyone</button><button type="button" data-s="fr" aria-pressed="${ratingScope==='fr'}">Following</button></div>`;$('rankCats').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ratingScope=b.dataset.s;renderRank()})}
@@ -1353,11 +1355,12 @@ $('editForm').onsubmit=async e=>{
 
 /* likes, comments, follows */
 let busy=false;
-async function toggleLike(id){if(!db||!me||busy)return;busy=true;const ref=db.collection('likes').doc(safe(id+'__'+me));
+const likeClosed=id=>{const p=posts.find(x=>x.id===id);return!!p&&rnd(p)<curRound()};
+async function toggleLike(id){if(!db||!me||busy)return;if(likeClosed(id)){toast('This round is over: likes are closed.');return}busy=true;const ref=db.collection('likes').doc(safe(id+'__'+me));
   try{iLiked(id)?await ref.delete():await ref.set({post:id,uid:me,ts:Date.now()})}catch(e){$('status').textContent='Your like wasn’t saved.'}busy=false}
 function burst(wrap,col){if(!wrap)return;const b=document.createElement('div');b.className='burst';if(col)b.style.setProperty('--bc',col);b.innerHTML=`<svg class="big" viewBox="0 0 24 24">${heart}</svg>`+Array.from({length:14},(_,i)=>`<svg class="bit" style="--a:${Math.round(i*360/14)}deg" viewBox="0 0 24 24">${heart}</svg>`).join('');wrap.appendChild(b);setTimeout(()=>b.remove(),1100)}
 async function superLike(id,el){
-  if(!db||!me)return;
+  if(!db||!me)return;if(likeClosed(id)){toast('This round is over: likes are closed.');return}
   if(iSuper(id)){toast('You already super liked this photo.');return}
   if(superUsed()){toast('Your Super like is used. You get a new one next round.');return}
   if(givenThisRound()<GOAL&&!posts.some(p=>p.id===id&&p.uid===me)){toast(`Give ${GOAL} likes this round to unlock your Super like (${givenThisRound()}/${GOAL})`);return}
@@ -1376,13 +1379,16 @@ async function toggleFollow(u,ok){if(!db||!me||fbusy||u===me)return;if(isFollowi
 let revealShown=false,rvPending=null,rvT=[];
 function tierStats(p){const r=rnd(p),n=likeCount(p.id),rs=roundStat(r),above=rs.ns.filter(x=>x>n).length;return{n,pct:Math.round(100*n/Math.max(1,rs.players-1)),top:Math.max(1,Math.ceil(100*(above+1)/Math.max(1,rs.n))),avg:rs.mean}}
 function checkReveal(){
+  if(document.hidden)return;
   if(revealShown||!me||!seenLoaded||!st.posts||!st.likes)return;
   const u=seen&&typeof seen.unboxed==='number'?seen.unboxed:-1;
   const c=posts.filter(p=>p.uid===me&&rnd(p)<curRound()&&rnd(p)>u).sort((a,b)=>rnd(b)-rnd(a));
   if(!c.length)return;revealShown=true;rvPending=rnd(c[0]);playReveal(c[0],true)}
+let rvCur=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rvCur&&rvT.length){rvT.forEach(clearTimeout);rvT=[];rvCur.wait=true}}else{if(rvCur&&rvCur.wait){rvCur.wait=false;playReveal(rvCur.p,true)}else checkReveal()}});
 function flash(){const r=$('reveal');r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}
 function playReveal(p,anim){
-  rvT.forEach(clearTimeout);rvT=[];
+  rvT.forEach(clearTimeout);rvT=[];rvCur=anim?{p}:null;
   const t=tierOf(p)||'C',T=TIERS[t],s=tierStats(p),stg=$('rvStage'),tx=$('rvTxt'),sub=$('rvSub');
   $('reveal').hidden=false;$('rvBtns').hidden=true;
   const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} like${s.n===1?'':'s'} · top ${s.top}% of the round</span></div></div></div></div>`;
@@ -1396,8 +1402,8 @@ function playReveal(p,anim){
   at(6500,()=>{const r=$('rvS');if(!r)return;r.querySelector('.cam').classList.remove('whirr');r.classList.remove('eject');r.classList.add('lift');tx.textContent='Developing…';requestAnimationFrame(()=>requestAnimationFrame(()=>$('rvFront').classList.add('dev')))});
   at(7500,()=>{const f=$('rvFlip');if(f)f.classList.add('shake')});
   at(9300,()=>{const f=$('rvFlip');if(!f)return;f.classList.remove('shake');f.classList.add('turned');tx.textContent=''});
-  at(10000,()=>{const f=$('rvFlip');burst(f,T.c);if(f)f.classList.add('idle');ending()})}
-async function closeReveal(){rvT.forEach(clearTimeout);rvT=[];$('reveal').hidden=true;
+  at(10000,()=>{rvCur=null;const f=$('rvFlip');burst(f,T.c);if(f)f.classList.add('idle');ending()})}
+async function closeReveal(){rvT.forEach(clearTimeout);rvT=[];rvCur=null;$('reveal').hidden=true;
   if(rvPending!=null&&db&&me){const r=rvPending;rvPending=null;try{await db.doc('data/users/'+me+'/state').set({...(seen||{}),unboxed:Math.max(r,seen&&typeof seen.unboxed==='number'?seen.unboxed:-1)})}catch(e){}}}
 $('rvClose').onclick=()=>closeReveal();
 $('rvCol').onclick=()=>{closeReveal();go('coll')};
