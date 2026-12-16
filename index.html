@@ -24,6 +24,10 @@
 :root{color-scheme:light;--bg:#ffffff;--ink:#17161c;--mute:#6f6b75;--line:#ecebef;--card:#f7f6f9;--gold:#ff4f6a;--goldbg:#fff0f3;--r:22px;--red:#ff2d55;--acc:#6b4dff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+*{-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+:focus:not(:focus-visible){outline:none}
 img{max-width:100%}
 .panel input[type=text]{width:100%;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--bg);font-size:16px}
 .signout{background:none;border:0;color:var(--mute);font-weight:600;cursor:pointer;margin-top:10px;padding:8px 0}
@@ -238,7 +242,11 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .welcome li b{display:block;font-size:16px}
 .welcome li span{color:var(--mute);font-size:14px;line-height:1.4}
 .welcome .btn{width:100%;font-size:17px;padding:16px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:40;background:#111014;color:#fff;padding:14px 20px;border-radius:30px;font-weight:600;font-size:15px;line-height:1.3;width:min(calc(100% - 24px),460px);min-height:58px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:island .35s cubic-bezier(.2,1.3,.4,1)}
+.toast .ti{width:32px;height:32px;flex:none;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.toast .ti svg{width:18px;height:18px;color:#fff}
+@keyframes island{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
 /* rounder, app-like corners everywhere */
 .btn,.seg,.seg button,.cats button,.fr,.cform input{border-radius:999px}
 .panel,.defi,.npanel,.welcome .hero{border-radius:28px}
@@ -288,8 +296,12 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .invite b{display:block}.invite span{font-size:14px;color:var(--mute)}
 .search{width:100%;border:1px solid var(--line);border-radius:999px;padding:12px 18px;font-size:16px;background:var(--card);margin-bottom:6px}
 .mention{color:var(--gold);font-weight:600;cursor:pointer}
-.light{position:fixed;inset:0;z-index:35;background:#000;display:grid;place-items:center;touch-action:pinch-zoom}
-.light img{max-width:100%;max-height:100%;object-fit:contain}
+.light{position:fixed;inset:0;z-index:35;background:#000;display:grid;place-items:center;touch-action:none;overflow:hidden}
+.light img{max-width:100%;max-height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none;transform-origin:center;will-change:transform}
+.lockwrap .photo{filter:blur(26px) saturate(1.2);transform:scale(1.08)}
+.lockwrap{overflow:hidden;border-radius:var(--r)}
+.lockmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:20px;background:rgba(23,22,28,.25)}
+.lockmsg b{font:700 18px/1.25 Sora,Inter,sans-serif}
 .lclose{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:28px;line-height:1;cursor:pointer}
 .photo{cursor:zoom-in}
 .acct{display:grid;gap:8px;margin:18px 0 6px;padding:16px;border-radius:24px;background:var(--card);text-align:center}
@@ -426,7 +438,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
     </section>
 
     <section class="view" id="v-coll" hidden>
-      <button class="back" type="button" id="backColl">‹ Profile</button>
+      <button class="back" type="button" id="backColl"><svg class="i" viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px"><path d="M15 5l-7 7 7 7"/></svg> Profile</button>
       <h2>Collection</h2>
       <div class="rating"><div><div class="sub" style="margin:0">Your rating</div><div class="rbig" id="cRating">0</div><div class="sub" style="margin:4px 0 0" id="cRank"></div></div><div id="cLeague"></div></div>
       <div class="ptsrow" id="cPts"></div>
@@ -436,7 +448,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
     </section>
 
     <section class="view" id="v-me" hidden>
-      <button class="back" type="button" id="backMe" hidden>‹ My profile</button>
+      <button class="back" type="button" id="backMe" hidden><svg class="i" viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px"><path d="M15 5l-7 7 7 7"/></svg> My profile</button>
       <div class="prof"><img id="pAv" alt=""><div><div class="nmrow" id="pName">You</div><div class="sub" style="margin:0" id="pMeta"></div></div><span style="margin-left:auto" id="pFr"></span></div>
       <p class="bio" id="pBio"></p>
       <form class="panel" id="editForm" hidden>
@@ -630,15 +642,28 @@ function renderLeague(){
   if(!players.includes(u)){const z0=zones(25,l);$('lgZones').innerHTML=`<div><b class="up">${z0.up2}</b>jump two</div><div><b class="up">${z0.up1}</b>move up</div><div><b class="${z0.down?'dn':'st'}">${z0.down}</b>${z0.down?'drop one':'no drops here'}</div>`;$('lgGroupSub').textContent=`Post a shot this season to join a group of about 25 ${LEAGUES[l]} players.`;$('lgGroup').innerHTML=''}
   else{const g=split(players,'s'+cs).find(x=>x.includes(u))||[u],rows=g.map(x=>({u:x,...seasonPts(x,cs,l)})).sort((a,b)=>b.t-a.t||b.played-a.played),n=rows.length,z=zones(n,l);
     $('lgZones').innerHTML=`<div><b class="up">${z.up2}</b>jump two</div><div><b class="up">${z.up1}</b>move up</div><div><b class="${z.down?'dn':'st'}">${z.down}</b>${z.down?'drop one':'no drops here'}</div>`;
-    $('lgGroupSub').textContent=`${n} player${n>1?'s':''}. Points from round ${cr+1} land at its reveal in ${hm(roundLeft())}.`;
+    $('lgGroupSub').textContent=`${n} player${n>1?'s':''}. Standings as of the last reveal: no live scores. Next update in ${hm(roundLeft())}.`;
     $('lgGroup').innerHTML=rows.map((x,i)=>{const zc=i<z.up2?'z2':i<z.up2+z.up1?'z1':i>=n-z.down?'zd':'';return `<li class="${x.u===u?'me ':''}${zc}" data-p="${esc(x.u)}"><span class="n">${i+1}</span><img src="${esc(avatar(x.u))}" alt=""><span class="nm">${esc(flag(ctry(x.u)))} ${esc(name(x.u))}${x.u===u?' (you)':''}</span><span class="pts">${x.t} pts</span></li>`}).join('');wire($('lgGroup'))}
   $('lgLastTitle').hidden=!last;
   if(last&&!last.skip){$('lgLastSub').textContent=`You finished #${last.pos} of ${last.of} in ${LEAGUES[last.from]} with ${last.pts} pts.`;$('lgLast').innerHTML=last.group.map(x=>{const hx={from:last.from,to:x.to};return `<li class="${x.u===u?'me':''}"><span class="n">${x.pos}</span><img src="${esc(avatar(x.u))}" alt=""><span class="nm">${esc(flag(ctry(x.u)))} ${esc(name(x.u))} · ${x.t} pts</span><span class="mv ${mvCls(hx)}">${esc(mvTxt(hx))}</span></li>`}).join('')}
   else if(last){$('lgLastSub').textContent=`You skipped last season and dropped to ${LEAGUES[last.to]}.`;$('lgLast').innerHTML=''}
   else{$('lgLastSub').textContent='';$('lgLast').innerHTML=''}}
-function openLight(src){$('lightImg').src=src;$('light').hidden=false}
+let lz={s:1,x:0,y:0},lpts=new Map(),lD=0,lS=1,lLast=null,lTap=0,lMoved=false;
+function applyZ(){$('lightImg').style.transform=`translate(${lz.x}px,${lz.y}px) scale(${lz.s})`}
+function resetZ(){lz={s:1,x:0,y:0};applyZ()}
+function openLight(src){$('lightImg').src=src;resetZ();$('light').hidden=false}
+{const L=$('light');
+  L.addEventListener('pointerdown',e=>{lpts.set(e.pointerId,{x:e.clientX,y:e.clientY});lMoved=false;
+    if(lpts.size===2){const[a,b]=[...lpts.values()];lD=Math.hypot(a.x-b.x,a.y-b.y)||1;lS=lz.s}
+    lLast={x:e.clientX,y:e.clientY};
+    if(lpts.size===1&&e.target.id==='lightImg'){const now=Date.now();if(now-lTap<300){if(lz.s>1)resetZ();else{lz.s=2.5;applyZ()}lTap=0}else lTap=now}});
+  L.addEventListener('pointermove',e=>{if(!lpts.has(e.pointerId))return;lpts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(lpts.size===2){const[a,b]=[...lpts.values()];lz.s=Math.min(5,Math.max(1,lS*Math.hypot(a.x-b.x,a.y-b.y)/lD));lMoved=true;applyZ()}
+    else if(lpts.size===1&&lz.s>1&&lLast){lz.x+=e.clientX-lLast.x;lz.y+=e.clientY-lLast.y;lLast={x:e.clientX,y:e.clientY};lMoved=true;applyZ()}});
+  const up=e=>{lpts.delete(e.pointerId);if(lz.s<=1.02)resetZ();if(lpts.size===1){const v=[...lpts.values()][0];lLast={x:v.x,y:v.y}}};
+  L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);}
 $('lightClose').onclick=()=>{$('light').hidden=true};
-$('light').onclick=e=>{if(e.target.id==='light')$('light').hidden=true};
+$('light').onclick=e=>{if(e.target.id==='light'&&!lMoved&&lz.s<=1)$('light').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('light').hidden=true});
 
 /* phone notifications (Web Push) and install banner */
@@ -668,7 +693,7 @@ async function enablePush(){
     await savePush(sub);toast('Notifications on');renderInstall()}
   catch(e){toast('Couldn’t turn on notifications: '+(e&&e.message||'try again'))}}
 async function refreshPush(){try{if(!pushOK()||Notification.permission!=='granted')return;const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});savePush(sub)}catch(e){}}
-document.addEventListener('gesturestart',e=>{if(!e.target.closest||!e.target.closest('#light'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 
 /* onboarding: a username is required before the feed; flag, photo and bio are optional */
 let onbAvShot=null;
@@ -767,9 +792,11 @@ function notifs(){
   return out}
 function renderBell(){
   const n=notifs(),c=$('bellCnt');c.hidden=!n.length;c.textContent=n.length;
-  const keys=n.map(x=>x.key);if(lastKeys){const fresh=n.filter(x=>!lastKeys.includes(x.key));if(fresh.length)toast(fresh[0].t)}if(seenLoaded&&me)lastKeys=keys;
+  if(seenLoaded&&me&&st.posts&&st.comments&&st.likes){let T;try{T=new Set(JSON.parse(localStorage.getItem('rarity-toasted')||'[]'))}catch(e){T=new Set()}
+    const fresh=n.filter(x=>!T.has(x.key));if(fresh.length){toast(fresh[0].t);fresh.forEach(x=>T.add(x.key));try{localStorage.setItem('rarity-toasted',JSON.stringify([...T].slice(-100)))}catch(e){}}}
   if(panelOpen)renderPanel(n)}
-let tt=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,4000)}
+let tt=null;function toast(t){const el=$('toast');el.innerHTML='<span class="ti"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span></span>';el.lastChild.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,4500)}
+$('toast').onclick=()=>{$('toast').hidden=true};
 let shown=[];
 function renderPanel(n){
   if(n.length)shown=n;const list=shown;
@@ -785,6 +812,10 @@ function renderDefi(){const t=defiText();['defiFeed','defiPost'].forEach(id=>{$(
 function renderTimer(){renderDefi();const c=$('timerChip');if(!db){c.textContent='Offline';c.className='chip off';return}const done=myPostThisRound();c.className='chip'+(done?' off':'');c.textContent=done?`Next round · ${hm(roundLeft())}`:`Your shot is ready · ${hm(roundLeft())} left`}
 const heart='<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>';
 function postCard({p,why}){
+  if(rnd(p)===curRound()&&p.uid!==me&&!myPostThisRound())return `<article class="post locked" data-id="${esc(p.id)}">
+  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span></div></div></div>
+  <div class="pwrap lockwrap"><img class="photo" src="${esc(p.img)}" alt=""><div class="lockmsg"><svg class="i" viewBox="0 0 24 24" width="30" height="30"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Post your shot to see this round</b><button class="btn gold unlock" type="button">Take my shot</button></div></div>
+  </article>`;
   const hid=!revealed(p.id),t=tierOf(p),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),open=openComs.has(p.id),tb=topBadge(p.uid);
   return `<article class="post" data-id="${esc(p.id)}">
   <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
@@ -817,6 +848,7 @@ function renderFeed(){
   f.innerHTML=items.map(postCard).join('');
   wire(f);
   f.querySelectorAll('.post').forEach(el=>{const id=el.dataset.id,pop=el.querySelector('.pop');
+    if(el.classList.contains('locked')){el.querySelector('.unlock').onclick=shootNow;return}
     const lb=el.querySelector('.like');let lp=null,fired=false;
     lb.onpointerdown=()=>{fired=false;clearTimeout(lp);lp=setTimeout(()=>{fired=true;superLike(id,el)},550)};
     lb.onpointerup=lb.onpointerleave=lb.onpointercancel=()=>clearTimeout(lp);
@@ -879,7 +911,7 @@ function renderMe(){
   const tiered=mine.map(p=>({p,t:tierOf(p),n:likeCount(p.id)})).sort((a,b)=>(a.t?ORDER[a.t]:9)-(b.t?ORDER[b.t]:9)||b.n-a.n||b.p.ts-a.p.ts);
   const cnt={L:0,E:0,R:0,C:0};tiered.forEach(x=>{if(x.t)cnt[x.t]++});
   $('coll').innerHTML=Object.keys(cnt).map(k=>`<span class="cc" style="background:${TIERS[k].g};color:${TXT[k]}">${cnt[k]} ${TIERS[k].n}</span>`).join('');
-  $('pGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">No photos yet.</p>';
+  $('pGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"${!own&&!x.t&&!myPostThisRound()?' style="filter:blur(14px)"':''}><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">No photos yet.</p>';
   $('pGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(p&&tierOf(p))playReveal(p,false)});
   wire($('v-me'));
 }
