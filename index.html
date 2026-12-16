@@ -465,6 +465,23 @@ html,body{overscroll-behavior-y:none}
 .unfav{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:6px auto 10px}
 .unft{display:block;font:700 22px/1.2 Sora,Inter,sans-serif}
 .like.closed,.lk.closed{opacity:.55}
+.plc{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lplc{display:block;color:#fff;opacity:.85;font-size:13px;margin:6px 0 0 44px;text-decoration-color:rgba(255,255,255,.4)}
+.mapv{position:fixed;inset:0;z-index:45;background:rgba(23,22,28,.55);display:flex;align-items:flex-end;animation:sfade .22s ease}
+.mapc{width:100%;max-width:560px;margin:0 auto;height:min(68vh,560px);background:var(--bg);border-radius:26px 26px 0 0;overflow:hidden;display:flex;flex-direction:column;animation:sup .3s cubic-bezier(.2,.85,.25,1);padding-bottom:env(safe-area-inset-bottom,0px)}
+#mapS{margin:0;padding:10px 16px 12px;font-size:13px;text-align:center}
+.mapbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mapbar b{font:700 18px/1.2 Sora,Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapbar button{background:var(--card);border:0;border-radius:50%;width:40px;height:40px;font-size:24px;line-height:1;color:var(--ink);cursor:pointer;flex:none}
+#mapEl{flex:1;min-height:0;background:var(--card)}
+.mapfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line)}
+.mapfoot .sub{margin:0;font-size:13px}
+.mapfoot .btn{width:auto;flex:none;padding:10px 14px;font-size:14px;text-decoration:none}
+.mpinw{background:none;border:0}
+.mpin{width:56px;height:56px;border-radius:50% 50% 50% 0;background:#e5334b;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.mpin img{width:44px;height:44px;border-radius:50%;object-fit:cover;transform:rotate(45deg);border:2px solid #fff;display:block}
+.mpin.sm{width:40px;height:40px;background:#ff8a9b}.mpin.sm img{width:30px;height:30px}
+:root[data-theme=dark] #mapEl .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 </style>
 </head>
 <body>
@@ -475,6 +492,7 @@ html,body{overscroll-behavior-y:none}
   </header>
   <div class="npanel" id="npanel" hidden></div>
   <div class="toast" id="toast" hidden role="status"></div>
+  <div class="mapv" id="mapv" hidden><div class="mapc"><div class="mapbar"><b id="mapT"></b><button type="button" id="mapX" aria-label="Close">×</button></div><div id="mapEl"></div><p class="sub" id="mapS"></p></div></div>
   <div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" class="i"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></div>
   <div class="sheet" id="unf" hidden><div class="sin menu unfin">
     <img id="unfAv" class="unfav" alt="">
@@ -694,7 +712,7 @@ document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{editin
 const TABS=['feed','rank','friends','me'];
 const tabPos=()=>{const t=curTab();return t==='post'?1.5:TABS.indexOf(t)};
 const curTab=()=>{const v=views.find(x=>!$('v-'+x).hidden)||'feed';return v==='coll'?'me':v};
-const overlayOpen=()=>['light','sheet','meMenu','unf','vf','reveal','welcome','onb'].some(id=>!$(id).hidden)||!$('npanel').hidden;
+const overlayOpen=()=>['mapv','light','sheet','meMenu','unf','vf','reveal','welcome','onb'].some(id=>!$(id).hidden)||!$('npanel').hidden;
 /* one touch handler for the whole screen (also the empty space below short pages and the sides on tablets):
    sideways = change tab, down from the top of Feed or Profile = refresh without leaving the page */
 const PTR_VIEWS=['feed','me'];
@@ -718,6 +736,7 @@ const PTR_VIEWS=['feed','me'];
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)}
 /* phone back button or back gesture: closes what is open, then returns to the Feed, and only then leaves */
 function backStep(){
+  if(!$('mapv').hidden){closeMap();return true}
   if(!$('light').hidden){if(!$('lComs').hidden)$('lComs').hidden=true;else closeLight();return true}
   if(!$('vf').hidden){stopCam();return true}
   if(!$('unf').hidden){$('unf').hidden=true;return true}
@@ -911,7 +930,7 @@ function renderLight(){
   if(!p){bar.hidden=true;return}
   const live=posts.find(x=>x.id===p.id)||p,hid=!revealed(p.id),t=tierOf(live),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id),own=p.uid===me;
   bar.hidden=false;
-  bar.innerHTML=`<div><button type="button" class="lwho" data-u="${esc(p.uid)}"><img src="${esc(avatar(p.uid))}" alt=""><span><b>${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${t?`<span class="ltier" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}</b><span>${esc(p.cat)} · round ${rnd(p)+1} · ${esc(ago(p.ts))}${p.place?' · 📍 '+esc(placeTxt(p)):''}</span></span></button>
+  bar.innerHTML=`<div><button type="button" class="lwho" data-u="${esc(p.uid)}"><img src="${esc(avatar(p.uid))}" alt=""><span><b>${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${t?`<span class="ltier" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}</b><span>${esc(p.cat)} · round ${rnd(p)+1} · ${esc(ago(p.ts))}</span></span></button>${p.place?`<button type="button" class="plc lplc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}
   ${p.caption?`<p class="lcap">${esc(p.caption)}</p>`:''}
   <div class="lacts"><button type="button" class="lk${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button><button type="button" class="lc" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button>${own?'<button type="button" class="lsave" aria-label="Save to my phone"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>':''}<span class="hint">${hid?'Likes stay hidden until the reveal':likeClosed(p.id)?'Round over: likes closed':own?'Your shot':sp?'Super liked':'Hold ♥ for a Super like'}</span></div></div>`;
   bar.querySelector('.lwho').onclick=()=>{const u=p.uid;closeLight();setTimeout(()=>go('me',u),250)};
@@ -1144,7 +1163,7 @@ function postCard({p,why}){
   </article>`;
   const hid=!revealed(p.id),t=tierOf(p),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),open=openComs.has(p.id),tb=topBadge(p.uid);
   return `<article class="post" data-id="${esc(p.id)}">
-  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · 📍 ${esc(placeTxt(p))}`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
+  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · <button type="button" class="plc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
   <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':givenThisRound()<GOAL?`${givenThisRound()}/${GOAL} likes to unlock Super like`:'Hold ♥ for a Super like'}</span></div>
@@ -1433,6 +1452,26 @@ $('miPass').onclick=()=>{const f=$('passForm');f.hidden=!f.hidden;if(!f.hidden)$
 $('passForm').onsubmit=async e=>{e.preventDefault();const p=$('newPass').value;if(p.length<6){toast('Use at least 6 characters.');return}try{await window.rarityAuth.changePassword(p);$('newPass').value='';$('passForm').hidden=true;toast('Password changed')}catch(err){toast(err.message||'Couldn’t change your password.')}};
 $('signOut2').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
 $('switchAcc').onclick=()=>{try{localStorage.removeItem('rarity-pending')}catch(e){}if(window.rarityAuth)window.rarityAuth.signOut()};
+/* map: tap a shot's place to see it on a map. Only the city is stored, so the pin sits at the city centre */
+let LF=null,lmap=null;
+function loadLeaflet(){if(LF)return LF;LF=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>ok(window.L);j.onerror=()=>{LF=null;no(new Error('map'))};document.head.appendChild(j)});return LF}
+async function geocode(pl){const k='rarity-geo:'+(pl.city||'')+'|'+(pl.cc||'');try{const c=JSON.parse(lsGet(k)||'null');if(c)return c}catch(e){}
+  const q=new URLSearchParams({format:'json',limit:'1'});if(pl.city)q.set('city',pl.city);if(pl.cc)q.set('countrycodes',pl.cc.toLowerCase());if(!pl.city&&pl.cc)q.set('country',pl.cc);
+  const r=await fetch('https://nominatim.openstreetmap.org/search?'+q,{headers:{'Accept-Language':'en'}}),j=await r.json();if(!j||!j[0])throw new Error('not found');const v=[+j[0].lat,+j[0].lon];lsSet(k,JSON.stringify(v));return v}
+async function openMap(id){const p=posts.find(x=>x.id===id);if(!p||!p.place)return;const t=placeTxt(p);
+  $('mapT').textContent='📍 '+t;$('mapS').textContent='Shown at the city centre. Rarity never keeps the exact spot.';$('mapv').hidden=false;
+  try{const [L,ll]=await Promise.all([loadLeaflet(),geocode(p.place)]);if($('mapv').hidden)return;
+    if(!lmap){lmap=L.map('mapEl',{zoomControl:false,attributionControl:true});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(lmap);L.control.zoom({position:'bottomright'}).addTo(lmap)}
+    lmap.eachLayer(l=>{if(l instanceof L.Marker)lmap.removeLayer(l)});
+    const ic=L.divIcon({className:'mpinw',html:`<div class="mpin"><img src="${esc(p.img)}" alt=""></div>`,iconSize:[56,56],iconAnchor:[28,68]});
+    L.marker(ll,{icon:ic,zIndexOffset:1000}).addTo(lmap);
+    /* other shots from the same city show up too */
+    posts.filter(x=>x.id!==p.id&&x.place&&placeTxt(x)===t&&canSee(x)).slice(0,20).forEach((x,i)=>{const a=i*2.4+.8,d=.009*(1+i*.3);L.marker([ll[0]+Math.sin(a)*d,ll[1]+Math.cos(a)*d*1.5],{icon:L.divIcon({className:'mpinw',html:`<div class="mpin sm"><img src="${esc(x.img)}" alt=""></div>`,iconSize:[40,40],iconAnchor:[20,49]})}).addTo(lmap).on('click',()=>{closeMap();openPosts([x],0)})});
+    lmap.setView(ll,12);setTimeout(()=>lmap.invalidateSize(),60)}
+  catch(e){$('mapS').textContent='The map can’t load right now. Try again in a moment.'}}
+function closeMap(){$('mapv').hidden=true}
+$('mapX').onclick=closeMap;$('mapv').onclick=e=>{if(e.target.id==='mapv')closeMap()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;e.stopPropagation();openMap(b.dataset.map)},true);
 /* boot */
 {let sv=null;try{sv=sessionStorage.getItem('rarity-view')}catch(e){}if(sv&&sv!=='feed'&&views.includes(sv))go(sv);else render()}
 setInterval(()=>{renderTimer();renderBell();checkReveal();if(!$('v-post').hidden)renderPost()},30e3);
