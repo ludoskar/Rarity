@@ -492,6 +492,8 @@ html,body{overscroll-behavior-y:none}
     <button type="button" class="mi mrow" id="miLoc" aria-pressed="true"><span>Show where my shots are taken<br><span class="sub" style="font-size:13px;font-weight:400;margin:0">City and country only</span></span><span class="sw" aria-hidden="true"></span></button>
     <button type="button" class="mi mrow" id="miSave" aria-pressed="false"><span>Save my shots to my phone<br><span class="sub" style="font-size:13px;font-weight:400;margin:0">Right after you shoot</span></span><span class="sw" aria-hidden="true"></span></button>
     <button type="button" class="mi" id="miPush">Turn on notifications</button>
+    <button type="button" class="mi" id="miPass">Change my password</button>
+    <form id="passForm" hidden style="display:flex;gap:8px;margin:0 0 8px"><input type="password" id="newPass" minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)" aria-label="New password" style="flex:1"><button class="btn gold" type="submit" style="width:auto;padding:0 16px">Save</button></form>
     <button type="button" class="mi" id="switchAcc">Switch account</button>
     <button type="button" class="mi danger" id="signOut2">Sign out</button>
   </div></div>
@@ -1427,6 +1429,8 @@ if(!seenW)showW(true);
 else if(lsGet('rarity-perm')!=='1'){$('wIntro').hidden=true;$('wPerm').hidden=false;showW(true);setTimeout(permState,0)}
 
 $('signOut').onclick=()=>{editing=false;avShot=null;renderMe()};
+$('miPass').onclick=()=>{const f=$('passForm');f.hidden=!f.hidden;if(!f.hidden)$('newPass').focus()};
+$('passForm').onsubmit=async e=>{e.preventDefault();const p=$('newPass').value;if(p.length<6){toast('Use at least 6 characters.');return}try{await window.rarityAuth.changePassword(p);$('newPass').value='';$('passForm').hidden=true;toast('Password changed')}catch(err){toast(err.message||'Couldn’t change your password.')}};
 $('signOut2').onclick=()=>{if(window.rarityAuth)window.rarityAuth.signOut()};
 $('switchAcc').onclick=()=>{try{localStorage.removeItem('rarity-pending')}catch(e){}if(window.rarityAuth)window.rarityAuth.signOut()};
 /* boot */

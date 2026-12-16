@@ -36,6 +36,7 @@
         <p class="err" id="aErr"></p>
         <button type="submit" id="aGo">Sign in</button>
         <button type="button" class="switch" id="aSwitch">New here? Create an account</button>
+        <button type="button" class="switch" id="aForgot">Forgot your password?</button>
       </form>`;
       document.body.appendChild(el);
       const $ = id => el.querySelector('#' + id), err = $('aErr');
@@ -45,6 +46,16 @@
         $('aSwitch').textContent = mode === 'in' ? 'New here? Create an account' : 'Already have an account? Sign in';
         $('aPass').autocomplete = mode === 'in' ? 'current-password' : 'new-password';
         err.textContent = '';
+      };
+      /* forgotten password: Supabase emails a link; opening it lets you choose a new password */
+      $('aForgot').onclick = async () => {
+        const email = $('aEmail').value.trim();
+        if (!email) { err.textContent = 'Type your email above, then tap “Forgot your password?” again.'; $('aEmail').focus(); return; }
+        $('aForgot').disabled = true; err.textContent = '';
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        err.style.color = error ? '' : '#1a9b5c';
+        err.textContent = error ? (error.message || 'We couldn’t send the email. Try again in a minute.') : 'Email sent. Open the link in it to choose a new password, then sign in here.';
+        $('aForgot').disabled = false;
       };
       el.querySelector('form').onsubmit = async e => {
         e.preventDefault();
@@ -60,6 +71,33 @@
           else { el.remove(); resolve(r.data.session); }
         } catch (e2) { err.textContent = e2.message || 'Something went wrong. Try again.'; }
         $('aGo').disabled = false;
+      };
+    });
+  }
+
+  /* after opening the reset link: choose a new password */
+  function newPasswordScreen(sb) {
+    return new Promise(resolve => {
+      const el = document.createElement('div');
+      el.className = 'auth';
+      el.innerHTML = `<form class="box" novalidate>
+        <div class="brand">rarity<b>.</b></div>
+        <p class="tag">Choose a new password.</p>
+        <label for="nPass">New password</label><input id="nPass" type="password" autocomplete="new-password" minlength="6" required>
+        <p class="err" id="nErr"></p>
+        <button type="submit" id="nGo">Save my new password</button>
+      </form>`;
+      document.body.appendChild(el);
+      const $ = id => el.querySelector('#' + id), err = $('nErr');
+      el.querySelector('form').onsubmit = async e => {
+        e.preventDefault();
+        const password = $('nPass').value;
+        if (password.length < 6) { err.textContent = 'Use at least 6 characters.'; return; }
+        $('nGo').disabled = true; err.textContent = '';
+        const { error } = await sb.auth.updateUser({ password });
+        if (error) { err.textContent = error.message || 'That didn’t work. Open the link from the email again.'; $('nGo').disabled = false; return; }
+        el.querySelector('form').innerHTML = `<div class="brand">rarity<b>.</b></div><p class="tag">Password changed.</p><p>If you use Rarity from your home screen, open it there and sign in with your new password.</p><button type="button" id="nOk">Continue</button>`;
+        $('nOk').onclick = () => { el.remove(); resolve(); };
       };
     });
   }
@@ -200,7 +238,9 @@
   const ready = (async () => {
     if (!configured || !window.supabase) { setupScreen(); return false; }
     sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    const recovering = /type=recovery/.test(location.hash);
     const { data } = await sb.auth.getSession();
+    if (recovering && data.session) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} await newPasswordScreen(sb); }
     if (!data.session) await installGate();
     session = data.session || await authScreen(sb);
     sb.auth.onAuthStateChange((_e, s) => { if (s) session = s; });
@@ -209,7 +249,8 @@
 
   /* pull to refresh: reload every collection the app is watching */
   window.rarityRefresh = () => Promise.all(Object.keys(cols).filter(c => cols[c].subs.size).map(c => load(c)));
-  window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); }, email: () => (session && session.user && session.user.email) || '' };
+  window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); },
+    changePassword: async password => { if (!sb) throw new Error('Not connected'); const { error } = await sb.auth.updateUser({ password }); if (error) throw error; }, email: () => (session && session.user && session.user.email) || '' };
   window.claude = {
     use: async name => {
       const ok = await ready;
