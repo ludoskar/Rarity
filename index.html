@@ -484,6 +484,7 @@ html,body{overscroll-behavior-y:none}
 :root[data-theme=dark] #mapEl .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .vf.native video,.vf.native #vfZoom,.vf.native #vfFlip{visibility:hidden}
 .vfhint{position:absolute;left:0;right:0;top:42%;text-align:center;color:#fff;font-weight:700;font-size:18px;z-index:2;margin:0}
+.vf.fade{opacity:0;transition:opacity .25s ease}
 </style>
 </head>
 <body>
@@ -1291,7 +1292,12 @@ async function setZoom(z){const tr=stream&&stream.getVideoTracks()[0];if(!tr||!z
 /* 2 second countdown with the time left, then the phone's own camera opens */
 function nativeCam(){const vf=$('vf');vf.classList.add('native');vf.hidden=false;$('vfTime').textContent=hm(roundLeft())+' left';$('vfHint').hidden=true;countdown();
   cdT.push(setTimeout(()=>{if(vf.hidden)return;const act=!navigator.userActivation||navigator.userActivation.isActive;
-    if(act){stopCam();$('cam').click()}else $('vfHint').hidden=false},2000))}
+    if(act){camHandoff();$('cam').click()}else $('vfHint').hidden=false},2000))}
+/* the black countdown screen stays up while the phone's camera opens, and fades away when you come back: no flash of the app in between */
+function camHandoff(){cdT.forEach(clearTimeout);cdT=[];const vf=$('vf');$('vfCd').hidden=true;$('vfHint').hidden=false;$('vfHint').textContent='Opening your camera…';$('vfShoot').disabled=false;
+  let gone=false;const done=()=>{if(gone)return;gone=true;document.removeEventListener('visibilitychange',vis);vf.classList.add('fade');setTimeout(()=>{vf.classList.remove('fade');stopCam();$('vfHint').textContent='Tap the button to open your camera'},250)};
+  const vis=()=>{if(!document.hidden)setTimeout(done,150)};document.addEventListener('visibilitychange',vis);
+  setTimeout(()=>{if(!document.hidden&&!gone){$('vfHint').textContent='Tap the button to open your camera'}},3000)}
 async function openCam(cd){
   $('vf').classList.remove('native');$('vf').hidden=false;$('vfTime').textContent=hm(roundLeft())+' left';if(cd)countdown();
   try{
@@ -1344,7 +1350,7 @@ $('vfFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';if(s
 $('vfZoom').onclick=()=>{
   if(zoomCaps){const pre=[zoomCaps.min<1?zoomCaps.min:null,1,2].filter(x=>x!==null&&x>=zoomCaps.min&&x<=zoomCaps.max);const i=pre.findIndex(x=>Math.abs(x-zoomVal)<.05);setZoom(pre[(i+1)%pre.length])}
   else if(lenses.length>1){lensIdx=(lensIdx+1)%lenses.length;if(stream)stream.getTracks().forEach(t=>t.stop());openCam(false)}};
-$('vfShoot').onclick=()=>{if($('vf').classList.contains('native')){if($('vfShoot').disabled)return;stopCam();$('cam').click();return}const v=$('vfv');if(!v.videoWidth||$('vfShoot').disabled)return;let max=1080,q=.85,out='';
+$('vfShoot').onclick=()=>{if($('vf').classList.contains('native')){if($('vfShoot').disabled)return;camHandoff();$('cam').click();return}const v=$('vfv');if(!v.videoWidth||$('vfShoot').disabled)return;let max=1080,q=.85,out='';
   {const fl=$('vfFlash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}}
   {const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);try{lastFull=dataBlob(c.toDataURL('image/jpeg',.92))}catch(e){lastFull=null}}
   for(let i=0;i<6;i++){const s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<190000)break;max*=.85;q-=.06}
