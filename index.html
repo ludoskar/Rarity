@@ -537,12 +537,13 @@ html,body{overscroll-behavior-y:none}
     <div class="sh-top"><b>Your shot</b><button type="button" class="fr" id="sheetClose">Later</button></div>
     <img class="sh-img" id="sheetImg" alt="Your photo">
     <div class="locrow"><div id="locRow" class="locin"></div><button type="button" class="fr" id="sheetSave">Save to my phone</button></div>
-    <p class="sub" style="margin:10px 0 4px">No retakes: this is your shot for this round. Pick where it competes.</p>
+    <p class="sub" style="margin:10px 0 4px">Not happy with it? You can retake it until you post. Pick where it competes.</p>
     <div class="tiles" id="catTiles"></div>
     <input type="hidden" id="cat" value="Challenge">
     <div id="memeWrap"><input type="text" id="memeCap" maxlength="60" placeholder="Short caption (optional)"></div>
     <p class="msg" id="sheetMsg"></p>
     <button class="btn gold" type="button" id="sheetPost" style="width:100%">Post it</button>
+    <button class="btn" type="button" id="sheetRetake" style="width:100%;margin-top:8px;background:var(--card);color:var(--ink)">Retake the photo</button>
   </div></div>
   <div class="welcome" id="welcome" hidden><div class="wi" id="wIntro">
     <div class="hero">
@@ -1312,6 +1313,8 @@ let pending=null;
 try{const pv=JSON.parse(localStorage.getItem('rarity-pending')||'null');if(pv&&pv.round===curRound())pending=pv}catch(e){}
 function savePending(){try{pending?localStorage.setItem('rarity-pending',JSON.stringify(pending)):localStorage.removeItem('rarity-pending')}catch(e){}}
 function openSheet(){$('sheetImg').src=pending.img;$('sheetMsg').textContent='';catTiles();renderPlace();$('sheet').hidden=false}
+/* not happy with the shot: drop it and take another (only until you post) */
+$('sheetRetake').onclick=()=>{pending=null;lastFull=null;savePending();$('sheet').hidden=true;shootNow()};
 $('sheetSave').onclick=()=>{if(pending)saveToPhone(lastFull||pending.img)};
 function shootNow(){
   if(!db||!me){go('post');return}
