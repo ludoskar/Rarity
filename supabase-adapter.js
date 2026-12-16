@@ -69,7 +69,11 @@
           if (r.error) throw r.error;
           if (!r.data.session) { err.textContent = 'Check your inbox to confirm your email, then sign in.'; mode = 'up'; $('aSwitch').click(); }
           else { el.remove(); resolve(r.data.session); }
-        } catch (e2) { err.textContent = e2.message || 'Something went wrong. Try again.'; }
+        } catch (e2) {
+          const bad = mode === 'in' && /invalid login|credentials/i.test(e2.message || '');
+          err.textContent = bad ? 'Wrong email or password. Forgot it? Tap the button below to get a new one by email.' : (e2.message || 'Something went wrong. Try again.');
+          if (bad) { const f = $('aForgot'); f.className = ''; f.textContent = 'Get my password back'; f.style.marginTop = '10px'; f.style.background = '#17161c'; }
+        }
         $('aGo').disabled = false;
       };
     });
