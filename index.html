@@ -399,6 +399,44 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .lcoms input::placeholder{color:rgba(255,255,255,.55)}
 .lcoms .btn{background:var(--gold);color:var(--on)}
 @media(prefers-reduced-motion:reduce){.lstage img.go,.lbg{transition:none}.lcoms{animation:none}}
+.locrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;min-height:36px}
+.locin{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-width:0}
+.lacts .lsave{opacity:.9}
+/* camera: time left and a 2 second countdown before you can shoot */
+.vftime{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);color:#fff;font-size:13px;font-weight:700;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:999px;z-index:2}
+.vfcd{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;background:rgba(0,0,0,.72);transition:opacity .4s ease;text-align:center}
+.vfcd.out{opacity:0;pointer-events:none}
+.vfcd b{font-weight:800}
+.vfn{font:800 120px/1 Sora,Inter,sans-serif;color:var(--gold)}
+.vfn.pulse{animation:cdp 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes cdp{0%{transform:scale(1.6);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.85}}
+.vfflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.vfflash.go{animation:flash .35s ease-out}
+.shutter:disabled{opacity:.4}
+.shutter{transition:transform .12s}.shutter:active{transform:scale(.9)}
+/* Polaroid reveal: one card that ejects, rises, develops and flips */
+.rvs{position:relative;width:min(280px,72vw);margin:0 auto;padding-top:128px;transition:padding-top .9s cubic-bezier(.2,.8,.2,1)}
+.rvs .camwrap{position:absolute;top:0;left:-20px;right:-20px;width:auto;margin:0;z-index:2;transition:opacity .5s ease,transform .8s cubic-bezier(.4,0,.2,1)}
+.rvslot{position:relative;overflow:hidden;padding:0 24px 90px;margin:0 -24px -90px}
+.rvs .flip{transform:translateY(-101%);will-change:transform}
+.rvs.eject .flip{animation:eject 2.9s cubic-bezier(.35,.1,.35,1) forwards}
+@keyframes eject{0%{transform:translateY(-101%)}10%{transform:translateY(-91%)}16%{transform:translateY(-89%)}42%{transform:translateY(-52%)}48%{transform:translateY(-49%)}82%{transform:translateY(-7%)}100%{transform:translateY(0)}}
+.cam.whirr{animation:whirr .12s linear infinite}
+@keyframes whirr{0%,100%{transform:translateX(0)}50%{transform:translateX(.6px)}}
+.rvs.lift{padding-top:0}
+.rvs.lift .camwrap{opacity:0;transform:translateY(-80px) scale(.9);pointer-events:none}
+.rvs.lift .rvslot{overflow:visible}
+.rvs.lift .flip{transform:none}
+.front img{filter:brightness(.1) sepia(.9) contrast(.7) blur(2px);transition:filter 2.6s cubic-bezier(.4,0,.2,1)}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) translateX(-5px)}75%{transform:rotate(3deg) translateX(5px)}}
+.flip.shake{animation:shake .45s ease-in-out 4}
+.bface{overflow:hidden}
+.bface::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;pointer-events:none}
+.flip.turned .bface::after{animation:shine 1.3s .45s ease forwards}
+@keyframes shine{to{background-position:-130% 0}}
+.flip.idle{animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(-1deg)}}
+@media(prefers-reduced-motion:reduce){.rvs .flip,.rvs.eject .flip,.flip.idle,.cam.whirr,.vfn.pulse{animation:none;transform:none}}
 </style>
 </head>
 <body>
@@ -415,6 +453,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
     <button type="button" class="mi" id="miEdit">Edit profile</button>
     <button type="button" class="mi" id="miColl">Rating and collection points</button>
     <button type="button" class="mi mrow" id="miTheme" aria-pressed="false"><span>Dark mode</span><span class="sw" aria-hidden="true"></span></button>
+    <button type="button" class="mi mrow" id="miLoc" aria-pressed="true"><span>Show where my shots are taken<br><span class="sub" style="font-size:13px;font-weight:400;margin:0">City and country only</span></span><span class="sw" aria-hidden="true"></span></button>
+    <button type="button" class="mi mrow" id="miSave" aria-pressed="false"><span>Save my shots to my phone<br><span class="sub" style="font-size:13px;font-weight:400;margin:0">Right after you shoot</span></span><span class="sw" aria-hidden="true"></span></button>
     <button type="button" class="mi" id="miPush">Turn on notifications</button>
     <button type="button" class="mi" id="switchAcc">Switch account</button>
     <button type="button" class="mi danger" id="signOut2">Sign out</button>
@@ -437,6 +477,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   <div class="sheet" id="sheet" hidden><div class="sin">
     <div class="sh-top"><b>Your shot</b><button type="button" class="fr" id="sheetClose">Later</button></div>
     <img class="sh-img" id="sheetImg" alt="Your photo">
+    <div class="locrow"><div id="locRow" class="locin"></div><button type="button" class="fr" id="sheetSave">Save to my phone</button></div>
     <p class="sub" style="margin:10px 0 4px">No retakes: this is your shot for this round. Pick where it competes.</p>
     <div class="tiles" id="catTiles"></div>
     <input type="hidden" id="cat" value="Challenge">
@@ -573,7 +614,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   <button type="button" data-v="friends"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.5 6.5-5.5s5.7 1.7 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.9 2.7 2.6 3 5.2"/></svg>Friends</button>
   <button type="button" data-v="me"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 5-6 8-6s7 1 8 6"/></svg>Profile</button>
 </div></nav>
-<div class="vf" id="vf" hidden><video id="vfv" playsinline autoplay muted></video><button type="button" class="vfzoom" id="vfZoom" hidden>1×</button><div class="vfbar"><button type="button" class="vfx" id="vfClose">Cancel</button><button type="button" class="shutter" id="vfShoot" aria-label="Take the photo"></button><button type="button" class="vfx" id="vfFlip">Flip</button></div></div>
+<div class="vf" id="vf" hidden><video id="vfv" playsinline autoplay muted></video><div class="vftime" id="vfTime"></div><div class="vfflash" id="vfFlash"></div><div class="vfcd" id="vfCd" hidden><span>Round ends in <b id="vfLeft"></b></span><div class="vfn" id="vfN">2</div><span>Get ready</span></div><button type="button" class="vfzoom" id="vfZoom" hidden>1×</button><div class="vfbar"><button type="button" class="vfx" id="vfClose">Cancel</button><button type="button" class="shutter" id="vfShoot" aria-label="Take the photo"></button><button type="button" class="vfx" id="vfFlip">Flip</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -586,7 +627,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 const CATS=['Challenge','Meme','Odd finds','Things with faces','From below','One colour','Landscape','Street','Portrait','Nature','Architecture','Night'];
 const WINDOW=36*3600e3,EPOCH=Date.UTC(2026,11,14,19,0),FRESH=2*60e3;
 const ICON={All:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',Challenge:'M6 21V4h11l-2 4 2 4H6',Meme:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.5 2 6.5 2 8 0M9 9h.01M15 9h.01','Odd finds':'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V15M12 18h.01','Things with faces':'M5 5h14v14H5zM9 10h.01M15 10h.01M9 15h6','From below':'M12 20V4M6 10l6-6 6 6','One colour':'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',Landscape:'M3 19l6-9 4 6 3-4 5 7z',Street:'M4 21V8l5-3v16M9 21V3h6v18M15 21V9h5v12',Portrait:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',Nature:'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l8-8',Architecture:'M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6',Night:'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z'};
-const DEFIS=['The most absurd thing on your street','An object that has a face','Best photo of a dog','Your dinner tonight, Michelin-star style','The best car you see today','A reflection that tells a story','Your city from the highest point you can reach','Two strangers, one moment','The worst decoration you can find','Something tiny that looks huge','An animal judging everyone','The most dramatic sky','A sign that makes no sense','Your shadow doing something weird','The best coffee shot','Your friends, mid-laugh','A door you would never open','Golden hour, anywhere','The loneliest chair in town','Something perfectly symmetrical','Rain, puddles or wet streets','The cutest cat in your area','A bike with character','The best street art near you','Your view right now, made beautiful','A crowd seen from above','Something red and nothing else','The ugliest building you can find','A hand doing something interesting','Breakfast like a king','Night lights','A vintage car','The busiest place you go today','Something that should not be there','Nature taking over the city','Your shoes in a cool place','A bridge','Flowers you did not plant','The best sunset of the week','Someone (or something) asleep'];
+const DEFIS=['The most absurd thing on your street','The best building design in your city','The best drink you have today','A weird phenomenon caught on camera','Something that looks like a face but isn’t','The most cursed food combo you can find','An animal with main character energy','A sign that makes zero sense','Something tiny that looks huge','A shadow doing something it shouldn’t','Your city as a movie poster','The loneliest object in town','A door to another world','Perfect symmetry in the wild','Two things that match by accident','The most dramatic sky','Something upside down','A floor worth framing','Nature beating concrete','A reflection that tells a story','The ugliest beautiful building','Your dinner, Michelin-star style','The best vending machine','A colour that hurts your eyes','A staircase to nowhere','Something older than your grandparents','The most chaotic place you go today','A pattern you can’t unsee','Something floating','An everyday object made epic','Light doing something magic','A secret spot nobody knows','A texture you want to touch','A place that looks like another planet','The most confused pigeon','A machine with a personality','Steam, smoke or fog','The best window in town','Something glowing at night','Proof that the season changed'];
 const CC='AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
 let dn=null;try{dn=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
 const cname=c=>{try{return dn?dn.of(c==='XK'?'XK':c):c}catch(e){return c}};
@@ -779,15 +820,16 @@ function renderLight(){
   if(!p){bar.hidden=true;return}
   const live=posts.find(x=>x.id===p.id)||p,hid=!revealed(p.id),t=tierOf(live),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id),own=p.uid===me;
   bar.hidden=false;
-  bar.innerHTML=`<div><button type="button" class="lwho" data-u="${esc(p.uid)}"><img src="${esc(avatar(p.uid))}" alt=""><span><b>${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${t?`<span class="ltier" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}</b><span>${esc(p.cat)} · round ${rnd(p)+1} · ${esc(ago(p.ts))}</span></span></button>
+  bar.innerHTML=`<div><button type="button" class="lwho" data-u="${esc(p.uid)}"><img src="${esc(avatar(p.uid))}" alt=""><span><b>${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${t?`<span class="ltier" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}</b><span>${esc(p.cat)} · round ${rnd(p)+1} · ${esc(ago(p.ts))}${p.place?' · 📍 '+esc(placeTxt(p)):''}</span></span></button>
   ${p.caption?`<p class="lcap">${esc(p.caption)}</p>`:''}
-  <div class="lacts"><button type="button" class="lk${lk?' liked':''}${sp?' super':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button><button type="button" class="lc" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="hint">${hid?'Likes stay hidden until the reveal':own?'Your shot':sp?'Super liked':'Hold ♥ for a Super like'}</span></div></div>`;
+  <div class="lacts"><button type="button" class="lk${lk?' liked':''}${sp?' super':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button><button type="button" class="lc" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button>${own?'<button type="button" class="lsave" aria-label="Save to my phone"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>':''}<span class="hint">${hid?'Likes stay hidden until the reveal':own?'Your shot':sp?'Super liked':'Hold ♥ for a Super like'}</span></div></div>`;
   bar.querySelector('.lwho').onclick=()=>{const u=p.uid;closeLight();setTimeout(()=>go('me',u),250)};
   const lb=bar.querySelector('.lk');let hold=null,fired=false;
   lb.onpointerdown=()=>{fired=false;clearTimeout(hold);hold=setTimeout(()=>{fired=true;superLike(p.id,$('lstage'))},550)};
   lb.onpointerup=lb.onpointerleave=lb.onpointercancel=()=>clearTimeout(hold);
   lb.oncontextmenu=e=>e.preventDefault();
   lb.onclick=()=>{if(fired){fired=false;return}toggleLike(p.id)};
+  if(bar.querySelector('.lsave'))bar.querySelector('.lsave').onclick=()=>saveToPhone(p.img);
   bar.querySelector('.lc').onclick=()=>{$('lComs').hidden=false;renderLightComs();setTimeout(()=>$('lComsL').scrollTop=1e6,30)};
   if(!$('lComs').hidden)renderLightComs()}
 function renderLightComs(){const p=lPost();if(!p)return;const cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),el=$('lComsL'),atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
@@ -890,6 +932,9 @@ const isDark=()=>document.documentElement.dataset.theme==='dark';
 function setTheme(d){const r=document.documentElement;if(d)r.dataset.theme='dark';else delete r.dataset.theme;lsSet('rarity-theme',d?'dark':'light');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#111015':'#ff4f6a';$('miTheme').setAttribute('aria-pressed',d);renderDial()}
 $('miTheme').setAttribute('aria-pressed',isDark());
 $('miTheme').onclick=()=>setTheme(!isDark());
+function syncToggles(){$('miLoc').setAttribute('aria-pressed',lsGet('rarity-loc')!=='off');$('miSave').setAttribute('aria-pressed',lsGet('rarity-autosave')==='on')}syncToggles();
+$('miLoc').onclick=()=>{lsSet('rarity-loc',lsGet('rarity-loc')==='off'?'on':'off');syncToggles()};
+$('miSave').onclick=()=>{lsSet('rarity-autosave',lsGet('rarity-autosave')==='on'?'off':'on');syncToggles();if(lsGet('rarity-autosave')==='on')toast('After each shot, your phone asks where to save it')};
 $('backColl').onclick=()=>go('me');
 function renderColl(){
   if(!me){$('cRating').textContent='–';return}
@@ -910,9 +955,18 @@ const medalSvg=b=>`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill=
 /* rarity tiers, given to every photo when its round is revealed */
 const TIERS={L:{n:'Legendary',c:'#e0b13c',g:'linear-gradient(135deg,#fff1b8,#e0b13c 35%,#b8860b 65%,#f6d77a)'},E:{n:'Epic',c:'#8a5cd0',g:'linear-gradient(135deg,#c7a8f5,#8a5cd0 50%,#5a2fa0)'},R:{n:'Rare',c:'#3c8ce0',g:'linear-gradient(135deg,#a8d0f8,#3c8ce0 50%,#1d5ea8)'},C:{n:'Common',c:'#b5afa5',g:'linear-gradient(135deg,#e4e0d8,#a39d93)'}};
 const TXT={L:'#141210',E:'#fff',R:'#fff',C:'#141210'},ORDER={L:0,E:1,R:2,C:3};
+/* rarity: every revealed shot is compared with all the other shots of its round.
+   Its score is the share of that round's players who liked it (a Super like counts 5), set against
+   the round's average and spread. Far above the average (about the top 1% of a normal crowd) is Legendary,
+   then Epic (about 5%), Rare (about 20%), the rest Common. The bar moves with the crowd, so with 10 players
+   or 1,000 you have to stand out from what everyone else got, followers or not. */
+const ZCUT={L:2.33,E:1.64,R:.84};
+function roundStat(r){const c=cache();c.rs=c.rs||{};if(c.rs[r])return c.rs[r];
+  const ps=posts.filter(x=>c.pr[x.id]===r),ids=new Set(ps.map(x=>x.id)),players=new Set([...ps.map(x=>x.uid),...likes.filter(l=>ids.has(l.post)).map(l=>l.uid)]).size,
+    ns=ps.map(x=>likeCount(x.id)),k=ns.length||1,mean=ns.reduce((a,b)=>a+b,0)/k,sd=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/k);
+  return c.rs[r]={players,mean,sd,ns,n:ps.length}}
 function tierOf(p){const c=cache();if(p.id in c.tier)return c.tier[p.id];let res=null;
-  if(revealed(p.id)){const r=rnd(p),l=posts.filter(x=>c.pr[x.id]===r).map(x=>({id:x.id,n:likeCount(x.id)})).sort((a,b)=>b.n-a.n),n=l.length,i=l.findIndex(x=>x.id===p.id);
-    if(i<0||!l[i].n)res='C';else{const L=Math.max(1,Math.round(.01*n)),E=Math.max(L+1,Math.round(.05*n)),R=Math.max(E+1,Math.round(.2*n));res=i<L?'L':i<E?'E':i<R?'R':'C'}}
+  if(revealed(p.id)){const s=roundStat(rnd(p)),n=likeCount(p.id),z=s.sd?(n-s.mean)/s.sd:0;res=!n?'C':z>=ZCUT.L?'L':z>=ZCUT.E?'E':z>=ZCUT.R?'R':'C'}
   return c.tier[p.id]=res}
 const pt=(r,a)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(2));
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
@@ -982,7 +1036,7 @@ function postCard({p,why}){
   </article>`;
   const hid=!revealed(p.id),t=tierOf(p),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),open=openComs.has(p.id),tb=topBadge(p.uid);
   return `<article class="post" data-id="${esc(p.id)}">
-  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
+  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · 📍 ${esc(placeTxt(p))}`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
   <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?'':n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':givenThisRound()<GOAL?`${givenThisRound()}/${GOAL} likes to unlock Super like`:'Hold ♥ for a Super like'}</span></div>
@@ -1040,7 +1094,7 @@ function renderPost(){
 function renderRank(){
   document.querySelectorAll('#v-rank .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===rankMode));
   $('leagueBox').hidden=rankMode!=='league';$('listBox').hidden=rankMode==='league';if(rankMode==='league')return;
-  $('rankSub').textContent={photos:'The revealed results of the last round, category by category.',rep:'Your rating is your whole collection: every Legendary is worth 100, Epic 40, Rare 15, Common 5. Number one is the best phone photographer on Rarity.',country:'Countries, ranked by the rating of their photographers.'}[rankMode];
+  $('rankSub').textContent={photos:'The revealed results of the last round, category by category.',rep:'Rarity compares your likes with what everyone else got in the same round: far above the average turns Legendary (about the top 1%), then Epic (5%) and Rare (20%). Your rating is your whole collection: Legendary 100, Epic 40, Rare 15, Common 5.',country:'Countries, ranked by the rating of their photographers.'}[rankMode];
   $('rankCats').hidden=rankMode==='country';
   if(rankMode==='photos')catBar($('rankCats'),rankCat,c=>{rankCat=c;renderRank()},false);
   else if(rankMode==='rep'){$('rankCats').innerHTML=`<div class="cats"><button type="button" data-s="all" aria-pressed="${ratingScope==='all'}">Everyone</button><button type="button" data-s="fr" aria-pressed="${ratingScope==='fr'}">Following</button></div>`;$('rankCats').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ratingScope=b.dataset.s;renderRank()})}
@@ -1090,45 +1144,74 @@ async function shrink(f,max,limit){const bmp=await createImageBitmap(f);let q=.8
   for(let i=0;i<6;i++){const s=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<limit)break;max*=.85;q-=.06}return out}
 /* live camera when the browser allows it, otherwise the phone's own camera with a freshness check */
 let stream=null,facing='environment',camLive=false,lenses=[],lensIdx=0,zoomCaps=null,zoomVal=1;
-try{const pp=document.permissionsPolicy||document.featurePolicy;camLive=false}catch(e){}
-function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vf').hidden=true}
+try{camLive=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){}
+let cdT=[],lastFull=null;
+function stopCam(){cdT.forEach(clearTimeout);cdT=[];if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vf').hidden=true}
+/* the Shoot button goes straight to the camera: a 2 second countdown shows the time left, then you shoot */
+function countdown(){const cd=$('vfCd'),n=$('vfN'),sh=$('vfShoot');cdT.forEach(clearTimeout);cdT=[];$('vfLeft').textContent=hm(roundLeft());cd.hidden=false;cd.classList.remove('out');sh.disabled=true;
+  const tick=k=>{n.textContent=k;n.classList.remove('pulse');void n.offsetWidth;n.classList.add('pulse')};tick(2);
+  cdT.push(setTimeout(()=>tick(1),1000));cdT.push(setTimeout(()=>{cd.classList.add('out');sh.disabled=false},2000));cdT.push(setTimeout(()=>{cd.hidden=true},2400))}
 function zoomBtn(){const b=$('vfZoom');
   if(zoomCaps){b.hidden=false;b.textContent=(Math.round(zoomVal*10)/10)+'×'}
   else if(lenses.length>1){b.hidden=false;b.textContent='Lens '+(lensIdx+1)+'/'+lenses.length}
   else b.hidden=true}
 async function setZoom(z){const tr=stream&&stream.getVideoTracks()[0];if(!tr||!zoomCaps)return;zoomVal=Math.max(zoomCaps.min,Math.min(zoomCaps.max,z));try{await tr.applyConstraints({advanced:[{zoom:zoomVal}]})}catch(e){}zoomBtn()}
-async function openCam(){
+async function openCam(cd){
+  $('vf').hidden=false;$('vfTime').textContent=hm(roundLeft())+' left';if(cd)countdown();
   try{
     const v=lenses.length>1&&facing==='environment'?{deviceId:{exact:lenses[lensIdx]},width:{ideal:1920},height:{ideal:1440}}:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}};
-    stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});$('vfv').srcObject=stream;$('vf').hidden=false;
+    stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});if($('vf').hidden){stream.getTracks().forEach(t=>t.stop());stream=null;return}$('vfv').srcObject=stream;
     const tr=stream.getVideoTracks()[0];zoomCaps=null;
     try{const cp=tr.getCapabilities&&tr.getCapabilities();if(cp&&cp.zoom&&cp.zoom.max>cp.zoom.min){zoomCaps=cp.zoom;await setZoom(1)}}catch(e){}
     if(!zoomCaps&&facing==='environment'&&!lenses.length){try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&/back|rear|environment|arri/i.test(d.label));if(ds.length>1){lenses=ds.map(d=>d.deviceId);const cur=tr.getSettings&&tr.getSettings().deviceId;lensIdx=Math.max(0,lenses.indexOf(cur))}}catch(e){}}
     zoomBtn()}
-  catch(e){camLive=false;go('post');const m=$('postMsg');m.className='msg';m.textContent='Tap the camera again to open your phone camera.'}}
+  catch(e){stopCam();camLive=false;go('post');const m=$('postMsg');m.className='msg';m.textContent='Rarity can’t use the camera here. Allow camera access in your settings, or tap the camera again to use your phone camera.'}}
 let pending=null;
 try{const pv=JSON.parse(localStorage.getItem('rarity-pending')||'null');if(pv&&pv.round===curRound())pending=pv}catch(e){}
 function savePending(){try{pending?localStorage.setItem('rarity-pending',JSON.stringify(pending)):localStorage.removeItem('rarity-pending')}catch(e){}}
-function openSheet(){$('sheetImg').src=pending.img;$('sheetMsg').textContent='';catTiles();$('sheet').hidden=false}
+function openSheet(){$('sheetImg').src=pending.img;$('sheetMsg').textContent='';catTiles();renderPlace();$('sheet').hidden=false}
+$('sheetSave').onclick=()=>{if(pending)saveToPhone(lastFull||pending.img)};
 function shootNow(){
   if(!db||!me){go('post');return}
   if(!(profs[me]&&profs[me].name)){showOnb();return}
   if(myPostThisRound()){go('post');return}
   if(pending&&pending.round===curRound()){openSheet();return}
-  if(camLive)openCam();else $('cam').click()}
-function gotShot(img){pending={img,round:curRound()};savePending();openSheet()}
+  if(locOn())locate();
+  if(camLive)openCam(true);else $('cam').click()}
+function gotShot(img){pending={img,round:curRound(),place:locOn()&&here&&Date.now()-here.ts<18e5?here:null};savePending();openSheet()}
+/* where the shot was taken: only the city and country are kept, never the exact spot, and you can remove it before posting */
+let here=null,locating=false;
+const locOn=()=>lsGet('rarity-loc')!=='off',autoSave=()=>lsGet('rarity-autosave')==='on';
+const placeTxt=p=>p&&p.place?[p.place.city,p.place.cc?cname(p.place.cc):''].filter(Boolean).join(', '):'';
+function locate(){if(!('geolocation' in navigator)||locating)return;locating=true;renderPlace();
+  navigator.geolocation.getCurrentPosition(async pos=>{try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.coords.latitude.toFixed(3)}&longitude=${pos.coords.longitude.toFixed(3)}&localityLanguage=en`),j=await r.json(),city=String(j.city||j.locality||j.principalSubdivision||'').slice(0,40),cc=/^[A-Z]{2}$/.test(j.countryCode||'')?j.countryCode:'';
+      if(city||cc){here={city,cc,ts:Date.now()};if(pending&&pending.round===curRound()&&!pending.place&&!pending.noPlace&&locOn()){pending.place={city,cc};savePending()}}}catch(e){}locating=false;renderPlace()},
+    ()=>{locating=false;renderPlace()},{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})}
+function renderPlace(){const el=$('locRow');if(!el||!pending){if(el)el.innerHTML='';return}
+  if(pending.place&&!pending.noPlace){el.innerHTML=`<span>📍 ${esc(placeTxt(pending))}</span><button type="button" class="fr" id="locX">Remove</button>`;$('locX').onclick=()=>{pending.noPlace=true;savePending();renderPlace()}}
+  else if(pending.place){el.innerHTML='<span class="sub" style="margin:0">Location hidden</span><button type="button" class="fr" id="locX">Show it</button>';$('locX').onclick=()=>{pending.noPlace=false;savePending();renderPlace()}}
+  else if(locating&&locOn())el.innerHTML='<span class="sub" style="margin:0">📍 Finding where you are…</span>';
+  else el.innerHTML=''}
+function dataBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
+/* save your own shot to your phone: the share sheet on phones (Save Image), a download elsewhere */
+async function saveToPhone(src){try{const blob=src instanceof Blob?src:dataBlob(src),file=new File([blob],'rarity-'+new Date().toISOString().slice(0,10)+'.jpg',{type:blob.type||'image/jpeg'});
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);toast('Photo saved')}
+  catch(e){if(e&&e.name==='AbortError')return;toast('Couldn’t save this photo.')}}
 $('shotBox').onclick=()=>{if($('cam').disabled)return;shootNow()};
 $('navShoot').onclick=shootNow;
 $('sheetClose').onclick=()=>{$('sheet').hidden=true;toast('Your shot is saved. Tap Shoot to post it.')};
 $('sheetPost').onclick=()=>{if(pending)postShot(pending.img)};
 $('vfClose').onclick=stopCam;
-$('vfFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';if(stream)stream.getTracks().forEach(t=>t.stop());openCam()};
+$('vfFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';if(stream)stream.getTracks().forEach(t=>t.stop());openCam(false)};
 $('vfZoom').onclick=()=>{
   if(zoomCaps){const pre=[zoomCaps.min<1?zoomCaps.min:null,1,2].filter(x=>x!==null&&x>=zoomCaps.min&&x<=zoomCaps.max);const i=pre.findIndex(x=>Math.abs(x-zoomVal)<.05);setZoom(pre[(i+1)%pre.length])}
-  else if(lenses.length>1){lensIdx=(lensIdx+1)%lenses.length;if(stream)stream.getTracks().forEach(t=>t.stop());openCam()}};
-$('vfShoot').onclick=()=>{const v=$('vfv');if(!v.videoWidth)return;let max=1080,q=.85,out='';
+  else if(lenses.length>1){lensIdx=(lensIdx+1)%lenses.length;if(stream)stream.getTracks().forEach(t=>t.stop());openCam(false)}};
+$('vfShoot').onclick=()=>{const v=$('vfv');if(!v.videoWidth||$('vfShoot').disabled)return;let max=1080,q=.85,out='';
+  {const fl=$('vfFlash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}}
+  {const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);try{lastFull=dataBlob(c.toDataURL('image/jpeg',.92))}catch(e){lastFull=null}}
   for(let i=0;i<6;i++){const s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<190000)break;max*=.85;q-=.06}
-  stopCam();gotShot(out)};
+  stopCam();gotShot(out);if(autoSave()&&lastFull)saveToPhone(lastFull)};
 let posting=false;
 async function postShot(img){
   const m=$('sheetMsg');m.className='msg';
@@ -1136,7 +1219,8 @@ async function postShot(img){
   if(myPostThisRound()){pending=null;savePending();$('sheet').hidden=true;return}
   const cat=$('cat').value,cap=$('memeCap').value.trim().slice(0,60);
   posting=true;$('sheetPost').disabled=true;m.textContent='Posting your shot…';
-  try{await db.collection('posts').add({uid:me,cat,caption:cap,img,ts:Date.now(),round:curRound()});
+  const doc={uid:me,cat,caption:cap,img,ts:Date.now(),round:curRound()};if(pending&&pending.place&&!pending.noPlace)doc.place=pending.place;
+  try{await db.collection('posts').add(doc);lastFull=null;
     pending=null;savePending();$('memeCap').value='';$('sheet').hidden=true;m.textContent='';feedCat='All';feedScope='all';go('feed');toast('Your shot is in. One take, no regrets.')}
   catch(err){m.className='msg err';m.textContent='Posting failed: '+((err&&err.message)||'try again.')}
   posting=false;$('sheetPost').disabled=false}
@@ -1144,7 +1228,7 @@ $('cam').onchange=async e=>{
   const f=e.target.files[0];const m=$('postMsg');m.className='msg';shot=null;
   if(!f)return renderPost();
   if(Date.now()-f.lastModified>FRESH){m.className='msg err';m.textContent='That one’s from your camera roll. On Rarity you shoot right now: tap the camera and take a new photo.';e.target.value='';return renderPost()}
-  try{const img=await shrink(f,1080,190000);e.target.value='';gotShot(img)}
+  try{const img=await shrink(f,1080,190000);e.target.value='';lastFull=f;gotShot(img)}
   catch(err){m.className='msg err';m.textContent='Couldn’t read this image.'}
   renderPost();
 };
@@ -1180,7 +1264,7 @@ async function toggleFollow(u){if(!db||!me||fbusy||u===me)return;fbusy=true;cons
 
 /* the reveal: countdown hits zero, a Polaroid prints, develops, shakes and flips to show its rarity */
 let revealShown=false,rvPending=null,rvT=[];
-function tierStats(p){const r=rnd(p),same=posts.filter(x=>rnd(x)===r&&x.cat===p.cat).map(x=>({id:x.id,n:likeCount(x.id)})).sort((a,b)=>b.n-a.n);return{n:likeCount(p.id),pos:same.findIndex(x=>x.id===p.id)+1,of:same.length}}
+function tierStats(p){const r=rnd(p),n=likeCount(p.id),rs=roundStat(r),above=rs.ns.filter(x=>x>n).length;return{n,pct:Math.round(100*n/Math.max(1,rs.players-1)),top:Math.max(1,Math.ceil(100*(above+1)/Math.max(1,rs.n))),avg:rs.mean}}
 function checkReveal(){
   if(revealShown||!me||!seenLoaded||!st.posts||!st.likes)return;
   const u=seen&&typeof seen.unboxed==='number'?seen.unboxed:-1;
@@ -1191,17 +1275,18 @@ function playReveal(p,anim){
   rvT.forEach(clearTimeout);rvT=[];
   const t=tierOf(p)||'C',T=TIERS[t],s=tierStats(p),stg=$('rvStage'),tx=$('rvTxt'),sub=$('rvSub');
   $('reveal').hidden=false;$('rvBtns').hidden=true;
-  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} likes · #${s.pos} of ${s.of} in ${esc(p.cat)}</span></div></div></div></div>`;
-  const ending=()=>{tx.textContent=T.n+'!';const rp=rnd(p),lh=((rp%SR)+SR)%SR===SR-1?(leagues().hist[me]||[]).find(x=>x.s===seasonOf(rp)):null;sub.textContent=`Added to your collection${lh?' · League: '+mvTxt(lh):''}`;$('rvBtns').hidden=false};
+  const card=done=>`<div class="flip${done?' turned':''}" id="rvFlip"><div class="fl"><div class="face front${done?' dev':''}" id="rvFront"><img src="${esc(p.img)}" alt=""><div class="cap2" style="color:#6b655c"><span>Round ${rnd(p)+1} · ${esc(p.cat)}</span></div></div><div class="face bface" style="background:${T.g};color:${TXT[t]}"><img src="${esc(p.img)}" alt=""><div class="cap2"><b>${T.n}</b><span>${s.n} like${s.n===1?'':'s'} · top ${s.top}% of the round</span></div></div></div></div>`;
+  const ending=()=>{tx.textContent=T.n+'!';const rp=rnd(p),lh=((rp%SR)+SR)%SR===SR-1?(leagues().hist[me]||[]).find(x=>x.s===seasonOf(rp)):null;sub.textContent=`Liked by ${s.pct}% of the round’s players (average shot: ${s.avg.toFixed(1)} likes). Added to your collection${lh?' · League: '+mvTxt(lh):''}`;$('rvBtns').hidden=false};
   let reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
   if(!anim||reduce){stg.innerHTML=card(true);ending();if(!anim)sub.textContent=`Round ${rnd(p)+1} · ${p.cat}`;return}
   const at=(ms,fn)=>rvT.push(setTimeout(fn,ms));
   tx.textContent=`Round ${rnd(p)+1} is ending`;sub.textContent='Your result is on its way';
   [3,2,1,0].forEach((k,i)=>at(i*900,()=>{stg.innerHTML=`<div><div class="dial">${dialSvg(k*1000)}</div><div class="clock">${hms(k*1000)}</div></div>`}));
-  at(3500,()=>{flash();stg.innerHTML='<div class="camwrap"><div class="cam"><span class="lens"></span><span class="bulb"></span></div><div class="slot"></div><div class="out" id="rvOut"><div class="pol"><div class="pimg"></div></div></div></div>';tx.textContent='Printing your shot…';sub.textContent='';requestAnimationFrame(()=>requestAnimationFrame(()=>{const o=$('rvOut');if(o)o.classList.add('go')}))});
-  at(6900,()=>{stg.innerHTML=card(false);$('rvFlip').classList.add('shake');tx.textContent='Developing…';requestAnimationFrame(()=>requestAnimationFrame(()=>$('rvFront').classList.add('dev')))});
-  at(8800,()=>{const f=$('rvFlip');f.classList.remove('shake');f.classList.add('turned');tx.textContent=''});
-  at(9500,()=>{burst($('rvFlip'),T.c);ending()})}
+  at(3500,()=>{flash();stg.innerHTML=`<div class="rvs" id="rvS"><div class="camwrap"><div class="cam whirr"><span class="lens"></span><span class="bulb"></span></div><div class="slot"></div></div><div class="rvslot">${card(false)}</div></div>`;tx.textContent='Printing your shot…';sub.textContent='';requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$('rvS');if(r)r.classList.add('eject')}))});
+  at(6500,()=>{const r=$('rvS');if(!r)return;r.querySelector('.cam').classList.remove('whirr');r.classList.remove('eject');r.classList.add('lift');tx.textContent='Developing…';requestAnimationFrame(()=>requestAnimationFrame(()=>$('rvFront').classList.add('dev')))});
+  at(7500,()=>{const f=$('rvFlip');if(f)f.classList.add('shake')});
+  at(9300,()=>{const f=$('rvFlip');if(!f)return;f.classList.remove('shake');f.classList.add('turned');tx.textContent=''});
+  at(10000,()=>{const f=$('rvFlip');burst(f,T.c);if(f)f.classList.add('idle');ending()})}
 async function closeReveal(){rvT.forEach(clearTimeout);rvT=[];$('reveal').hidden=true;
   if(rvPending!=null&&db&&me){const r=rvPending;rvPending=null;try{await db.doc('data/users/'+me+'/state').set({...(seen||{}),unboxed:Math.max(r,seen&&typeof seen.unboxed==='number'?seen.unboxed:-1)})}catch(e){}}}
 $('rvClose').onclick=()=>closeReveal();
