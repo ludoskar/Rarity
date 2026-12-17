@@ -485,6 +485,10 @@ html,body{overscroll-behavior-y:none}
 .vf.native video,.vf.native #vfZoom,.vf.native #vfFlip{visibility:hidden}
 .vfhint{position:absolute;left:0;right:0;top:42%;text-align:center;color:#fff;font-weight:700;font-size:18px;z-index:2;margin:0}
 .vf.fade{opacity:0;transition:opacity .25s ease}
+.vf.tapme .vfhint{font-size:22px;animation:tapp 1.2s ease-in-out infinite}
+@keyframes tapp{50%{opacity:.45}}
+.vf.native{cursor:pointer}
+.vf .vfbar{position:relative;z-index:5}
 </style>
 </head>
 <body>
@@ -1280,7 +1284,7 @@ let stream=null,facing='environment',camLive=false,lenses=[],lensIdx=0,zoomCaps=
 /* Shoot uses the phone's own camera app (best quality and zoom on every phone); the in-app camera stays as a fallback */
 camLive=false;
 let cdT=[],lastFull=null;
-function stopCam(){cdT.forEach(clearTimeout);cdT=[];if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vf').hidden=true}
+function stopCam(){$('vf').classList.remove('tapme');cdT.forEach(clearTimeout);cdT=[];if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vf').hidden=true}
 /* the Shoot button goes straight to the camera: a 2 second countdown shows the time left, then you shoot */
 function countdown(){const cd=$('vfCd'),n=$('vfN'),sh=$('vfShoot');cdT.forEach(clearTimeout);cdT=[];$('vfLeft').textContent=hm(roundLeft());cd.hidden=false;cd.classList.remove('out');sh.disabled=true;
   const tick=k=>{n.textContent=k;n.classList.remove('pulse');void n.offsetWidth;n.classList.add('pulse')};tick(2);
@@ -1298,7 +1302,9 @@ function nativeCam(){const vf=$('vf');vf.classList.add('native');vf.hidden=false
 function camHandoff(){cdT.forEach(clearTimeout);cdT=[];const vf=$('vf');$('vfCd').hidden=true;$('vfHint').hidden=false;$('vfHint').textContent='Opening your camera…';$('vfShoot').disabled=false;
   let gone=false;const done=()=>{if(gone)return;gone=true;document.removeEventListener('visibilitychange',vis);vf.classList.add('fade');setTimeout(()=>{vf.classList.remove('fade');stopCam();$('vfHint').textContent='Tap the button to open your camera'},250)};
   const vis=()=>{if(!document.hidden)setTimeout(done,150)};document.addEventListener('visibilitychange',vis);
-  setTimeout(()=>{if(!document.hidden&&!gone){$('vfHint').textContent='Tap the button to open your camera'}},3000)}
+  setTimeout(()=>{if(!document.hidden&&!gone){$('vfHint').textContent='Tap anywhere to open your camera';$('vf').classList.add('tapme')}},900)}
+/* some phones refuse to open the camera on their own: a tap anywhere on the black screen opens it, during or after the countdown */
+$('vf').addEventListener('click',e=>{const vf=$('vf');if(!vf.classList.contains('native')||vf.hidden||e.target.closest('#vfClose'))return;e.stopPropagation();e.preventDefault();vf.classList.remove('tapme');camHandoff();$('cam').click()},true);
 async function openCam(cd){
   $('vf').classList.remove('native');$('vf').hidden=false;$('vfTime').textContent=hm(roundLeft())+' left';if(cd)countdown();
   try{
