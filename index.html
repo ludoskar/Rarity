@@ -1355,10 +1355,14 @@ function renderPlace(){const el=$('locRow');if(!el||!pending){if(el)el.innerHTML
   else el.innerHTML=''}
 function dataBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
 /* save your own shot to your phone: the share sheet on phones (Save Image), a download elsewhere */
-async function saveToPhone(src){try{const blob=src instanceof Blob?src:dataBlob(src),file=new File([blob],'rarity-'+new Date().toISOString().slice(0,10)+'.jpg',{type:blob.type||'image/jpeg'});
-  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);toast('Photo saved')}
-  catch(e){if(e&&e.name==='AbortError')return;toast('Couldn’t save this photo.')}}
+/* save your own shot to your phone at full quality (the original file from the camera).
+   Android and computers: straight to Downloads, which shows up in the gallery. iPhone: the share sheet (Save Image), which needs a tap. */
+async function saveToPhone(src,auto){try{const blob=src instanceof Blob?src:dataBlob(src),d=new Date(),stamp=d.toISOString().slice(0,10)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'),
+    ext=/png/.test(blob.type)?'png':/heic|heif/.test(blob.type)?'heic':'jpg',file=new File([blob],`rarity-${stamp}.${ext}`,{type:blob.type||'image/jpeg'});
+  if(isIOS){if(auto){toast('Tap “Save to my phone” to keep it in your Photos');return}
+    if(navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast('Saved to your phone (Downloads)')}
+  catch(e){if(e&&e.name==='AbortError')return;toast('Couldn’t save this photo. Try “Save to my phone”.')}}
 $('shotBox').onclick=()=>{if($('cam').disabled)return;shootNow()};
 $('navShoot').onclick=shootNow;
 $('sheetClose').onclick=()=>{$('sheet').hidden=true;toast('Your shot is saved. Tap Shoot to post it.')};
@@ -1392,7 +1396,7 @@ $('cam').onchange=async e=>{
   if(!f)return renderPost();
   /* only photos taken in the last few hours (some phones stamp camera files an hour or two off, so the margin is wide) */
   if(f.lastModified&&Date.now()-f.lastModified>FRESH){const t='That one’s an old photo. On Rarity you shoot right now: take a new photo.';m.className='msg err';m.textContent=t;toast(t);e.target.value='';go('post');return renderPost()}
-  try{const img=await shrink(f,1080,190000);e.target.value='';lastFull=f;gotShot(img)}
+  try{const img=await shrink(f,1080,190000);e.target.value='';lastFull=f;gotShot(img);if(autoSave())saveToPhone(f,true)}
   catch(err){const t='Couldn’t read this photo. If your camera saves HEIF/HEIC, switch it to JPEG in the camera settings and try again.';m.className='msg err';m.textContent=t;toast(t);go('post')}
   renderPost();
 };
