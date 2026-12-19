@@ -2,13 +2,14 @@
 // - type "comment": someone commented (sent by the database when a comment is saved)
 // - type "tick": every hour (sent by the database clock): new round + challenge, 12 h and 2 h reminders, likes so far
 // - type "test": one test notification to one player (uid)
-// - every hour: "3 friends posted" for players who have not posted yet, each time 3 more of the people they follow post
+// - every hour: "2 friends posted" each time FRIEND_STEP more of the people you follow have posted this round (2 for now, 3 later when there are more players)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 webpush.setVapidDetails("mailto:rarity@example.com", Deno.env.get("VAPID_PUBLIC")!, Deno.env.get("VAPID_PRIVATE")!);
 
+const FRIEND_STEP = 2;
 const WINDOW = 36 * 3600e3, EPOCH = Date.UTC(2026, 11, 14, 19, 0);
 // same list as DEFIS in index.html: keep both in sync
 const DEFIS = ['The most absurd thing on your street','The best building design in your city','The best drink you have today','A weird phenomenon caught on camera','Something that looks like a face but isn’t','The most cursed food combo you can find','An animal with main character energy','A sign that makes zero sense','Something tiny that looks huge','A shadow doing something it shouldn’t','Your city as a movie poster','The loneliest object in town','A door to another world','Perfect symmetry in the wild','Two things that match by accident','The most dramatic sky','Something upside down','A floor worth framing','Nature beating concrete','A reflection that tells a story','The ugliest beautiful building','Your dinner, Michelin-star style','The best vending machine','A colour that hurts your eyes','A staircase to nowhere','Something older than your grandparents','The most chaotic place you go today','A pattern you can’t unsee','Something floating','An everyday object made epic','Light doing something magic','A secret spot nobody knows','A texture you want to touch','A place that looks like another planet','The most confused pigeon','A machine with a personality','Steam, smoke or fog','The best window in town','Something glowing at night','Proof that the season changed'];
@@ -87,23 +88,26 @@ Deno.serve(async (req) => {
       n += await send(todo, { ...msg, tag: "round" });
     }
     {
-      // friends posted: nudge people who have not posted yet, each time 3 more of the people they follow have posted this round
+      // friends posted: each time FRIEND_STEP more of the people you follow have posted this round
       const posted = new Set(roundPosts.map((p: any) => p.data.uid));
+      const firstTs: Record<string, number> = {};
+      roundPosts.forEach((p: any) => { const t = Number(p.data.ts) || 0; if (!firstTs[p.data.uid] || t < firstTs[p.data.uid]) firstTs[p.data.uid] = t; });
       const { data: fl } = await sb.from("docs").select("data").eq("col", "follows");
       const follows: Record<string, Set<string>> = {};
       (fl || []).forEach((f: any) => { const d = f.data || {}; if (d.from && d.to) (follows[d.from] = follows[d.from] || new Set()).add(d.to); });
       const prof = await profiles();
       for (const x of all) {
-        if (posted.has(x.uid)) continue;
-        const fr = [...(follows[x.uid] || [])].filter((u) => posted.has(u));
-        if (fr.length < 3) continue;
+        const fr = [...(follows[x.uid] || [])].filter((u) => posted.has(u)).sort((a, b) => (firstTs[a] || 0) - (firstTs[b] || 0));
+        if (fr.length < FRIEND_STEP) continue;
         const col = "data/users/" + x.uid;
         const { data: st } = await sb.from("docs").select("data").eq("col", col).eq("id", "fpush").limit(1);
         const prev = st && st[0] && st[0].data && st[0].data.round === r ? st[0].data.n || 0 : 0;
-        const step = Math.floor(fr.length / 3) * 3;
+        const step = Math.floor(fr.length / FRIEND_STEP) * FRIEND_STEP;
         if (step <= prev) continue;
-        const names = fr.slice(-3).map((u) => (prof[u] && prof[u].name) || "A friend");
-        const sent = await send([x], { title: `${fr.length} friends posted this round`, body: `${names.join(", ")} shared their shot. Your turn: ${defi}`, tag: "friends" });
+        const names = fr.slice(prev, step).map((u) => (prof[u] && prof[u].name) || "A friend");
+        const who = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+        const body = posted.has(x.uid) ? `${who} just posted. Go see their shots.` : `${who} just posted. Post yours to see them. Challenge: ${defi}`;
+        const sent = await send([x], { title: `${fr.length} friends posted this round`, body, tag: "friends" });
         n += sent;
         await sb.from("docs").upsert({ col, id: "fpush", owner: x.uid, data: { round: r, n: step }, updated_at: new Date().toISOString() });
       }
