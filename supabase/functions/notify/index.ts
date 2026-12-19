@@ -1,6 +1,6 @@
 // Rarity "notify" function: sends phone notifications.
 // - type "comment": someone commented (sent by the database when a comment is saved)
-// - type "tick": every hour (sent by the database clock): new round + challenge, 12 h and 2 h reminders, likes so far
+// - type "tick": every hour (sent by the database clock): new round + challenge, 24 h, 12 h and 2 h reminders, likes so far
 // - type "test": one test notification to one player (uid)
 // - every hour: "2 friends posted" each time FRIEND_STEP more of the people you follow have posted this round (2 for now, 3 later when there are more players)
 import webpush from "npm:web-push@3.6.7";
@@ -81,10 +81,10 @@ Deno.serve(async (req) => {
     let n = 0;
     const { data: rp } = await sb.from("docs").select("id,data").eq("col", "posts").filter("data->>ts", "gte", String(start));
     const roundPosts = (rp || []).filter((p: any) => p.data && p.data.uid);
-    if (left === 12 || left === 2) {
+    if (left === 24 || left === 12 || left === 2) {
       const posted = new Set(roundPosts.map((p: any) => p.data.uid));
       const todo = all.filter((x: any) => !posted.has(x.uid));
-      const msg = left === 12 ? { title: "12 hours left", body: `Your shot is still waiting. Challenge: ${defi}` } : { title: "Last 2 hours", body: `Take your shot before the round closes. Challenge: ${defi}` };
+      const msg = left === 24 ? { title: "24 hours left", body: `Plenty of time, but don’t forget your shot. Challenge: ${defi}` } : left === 12 ? { title: "12 hours left", body: `Your shot is still waiting. Challenge: ${defi}` } : { title: "Last 2 hours", body: `Take your shot before the round closes. Challenge: ${defi}` };
       n += await send(todo, { ...msg, tag: "round" });
     }
     {
