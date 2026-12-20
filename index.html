@@ -800,6 +800,13 @@ const ratingOf=u=>posts.filter(p=>p.uid===u).reduce((a,p)=>{const t=tierOf(p);re
 function ratingList(filter){const m={};posts.forEach(p=>{if(filter&&!filter(p.uid))return;const t=tierOf(p);m[p.uid]=m[p.uid]||{pts:0,c:0,n:0};m[p.uid].c++;m[p.uid].n+=likeCount(p.id);if(t)m[p.uid].pts+=PTS[t]});return Object.entries(m).sort((a,b)=>b[1].pts-a[1].pts||b[1].n-a[1].n)}
 const iSuper=id=>me&&likes.some(l=>l.post===id&&l.uid===me&&l.super);
 const superUsed=()=>me&&likes.some(l=>l.uid===me&&l.super&&l.round===curRound());
+/* Super likes: each round where you give 5 likes earns one. Unused ones carry over (up to 3 saved),
+   but you can spend only one per round. */
+const SUPER_BANK=3;
+function superBank(){if(!me)return 0;const c=cache(),cr=curRound(),own=new Set(posts.filter(p=>p.uid===me).map(p=>p.id)),given={},spent={};
+  likes.forEach(l=>{if(l.uid!==me)return;if(l.super){const r=l.round!=null?l.round:c.pr[l.post];if(r!=null)spent[r]=(spent[r]||0)+1}if(!own.has(l.post)){const r=c.pr[l.post];if(r!=null)given[r]=(given[r]||0)+1}});
+  const rs=[...new Set([...Object.keys(given),...Object.keys(spent)].map(Number))].filter(r=>r<=cr).sort((a,b)=>a-b);let bank=0;
+  rs.forEach(r=>{if((given[r]||0)>=GOAL)bank=Math.min(SUPER_BANK,bank+1);bank=Math.max(0,bank-(spent[r]||0))});return bank}
 const iLiked=id=>me&&likes.some(l=>l.post===id&&l.uid===me);
 const following=u=>new Set(follows.filter(f=>f.from===u).map(f=>f.to));
 const isFollowing=u=>following(me).has(u);
@@ -1183,7 +1190,7 @@ function postCard({p,why}){
   <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · <button type="button" class="plc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
   <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy" decoding="async"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?`<span class="lkt">${sp?'×5':lk?'Liked':''}</span>`:n}</button>
-  <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':givenThisRound()<GOAL?`${givenThisRound()}/${GOAL} likes to unlock Super like`:'Hold ♥ for a Super like'}</span></div>
+  <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':superBank()?`Hold ♥ for a Super like (${superBank()} saved)`:`${Math.min(GOAL,givenThisRound())}/${GOAL} likes to earn a Super like`}</span></div>
   ${hid?`<p class="sub" style="font-size:13px;margin:0 0 6px">Likes stay hidden until the round ends · reveal in ${esc(hm(roundLeft()))}</p>`:''}
   ${p.caption?`<p class="cap"><b>${esc(name(p.uid))}</b> ${esc(p.caption)}</p>`:''}
   ${open?`<div class="coms">${cs.map(c=>`<p><b>${esc(name(c.uid))}</b>${mentionHtml(c.text)}</p>`).join('')||'<p class="sub">No comments yet.</p>'}
@@ -1193,11 +1200,15 @@ function renderPodium(){
   const r=curRound()-1,l=posts.filter(p=>rnd(p)===r).map(p=>({p,n:likeCount(p.id)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,3),el=$('podium');
   el.hidden=!l.length;if(!l.length)return;
   el.innerHTML=`<div class="k">Revealed · round ${r+1} podium</div><div class="row">${l.map((x,i)=>`<figure data-p="${esc(x.p.uid)}" style="cursor:pointer"><img src="${esc(x.p.img)}" alt=""><span class="medal m${i+1}">${i+1}</span><figcaption>${esc(flag(ctry(x.p.uid)))} ${esc(name(x.p.uid))} · ${x.n} ♥</figcaption></figure>`).join('')}</div>`;wire(el)}
+function superTxt(n){const b=superBank(),sv=b?` · ${b} saved`:'';
+  if(superUsed())return `Super like used this round${sv}. Nice taste.`;
+  if(b)return n<GOAL?`Super like ready (${b} saved): hold ♥ on a shot you love. ${GOAL-n} more like${GOAL-n>1?'s':''} earns another`:`Super like ready (${b} saved): hold ♥ on a shot you love`;
+  return `Give ${GOAL-n} more like${GOAL-n>1?'s':''} to earn a Super like`}
 function renderFeed(){
   [['segAll','all'],['segNew','new'],['segFr','fr']].forEach(([id,s])=>$(id).setAttribute('aria-pressed',feedScope===s));
   catBar($('feedCats'),feedCat,c=>{feedCat=c;renderFeed()},true);
   renderPodium();
-  {const g=$('likeGoal'),n=Math.min(GOAL,givenThisRound());g.hidden=!me||!db;if(me){g.innerHTML=`<span class="hs">${Array.from({length:GOAL},(_,i)=>`<span class="${i<n?'on':'off'}"><svg viewBox="0 0 24 24" stroke-width="2">${heart}</svg></span>`).join('')}</span><span>${superUsed()?'Super like sent this round. Nice taste.':n<GOAL?`Give ${GOAL-n} more like${GOAL-n>1?'s':''} to unlock your Super like`:'Super like unlocked: hold ♥ on a shot you love'}</span>`}}
+  {const g=$('likeGoal'),n=Math.min(GOAL,givenThisRound());g.hidden=!me||!db;if(me){g.innerHTML=`<span class="hs">${Array.from({length:GOAL},(_,i)=>`<span class="${i<n?'on':'off'}"><svg viewBox="0 0 24 24" stroke-width="2">${heart}</svg></span>`).join('')}</span><span>${superTxt(n)}</span>`}}
   const fr=following(me),f=$('feed');
   let list=posts.filter(p=>(feedCat==='All'||p.cat===feedCat)&&(feedScope!=='fr'||fr.has(p.uid)||p.uid===me));
   if(!db){f.innerHTML=`<div class="empty"><div class="e1">Sign in to see the feed</div>The feed, likes and rankings are shared between signed-in members.</div>`;return}
@@ -1430,8 +1441,8 @@ function burst(wrap,col){if(!wrap)return;const b=document.createElement('div');b
 async function superLike(id,el){
   if(!db||!me)return;if(likeClosed(id)){toast('This round is over: likes are closed.');return}
   if(iSuper(id)){toast('You already super liked this photo.');return}
-  if(superUsed()){toast('Your Super like is used. You get a new one next round.');return}
-  if(givenThisRound()<GOAL&&!posts.some(p=>p.id===id&&p.uid===me)){toast(`Give ${GOAL} likes this round to unlock your Super like (${givenThisRound()}/${GOAL})`);return}
+  if(superUsed()){toast('One Super like per round: you already used yours. Saved ones carry over to the next round.');return}
+  if(superBank()<1&&!posts.some(p=>p.id===id&&p.uid===me)){toast(`Give ${GOAL} likes this round to earn a Super like (${Math.min(GOAL,givenThisRound())}/${GOAL})`);return}
   if(posts.some(p=>p.id===id&&p.uid===me)){toast('You can’t Super like your own photo.');return}
   burst(el.querySelector('.pwrap')||el);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
   try{await db.collection('likes').doc(safe(id+'__'+me)).set({post:id,uid:me,ts:Date.now(),super:true,round:curRound()});toast('Super like sent: worth 5 likes')}catch(e){$('status').textContent='Your Super like wasn’t saved.'}}
