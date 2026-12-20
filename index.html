@@ -696,8 +696,8 @@ html,body{overscroll-behavior-y:none}
 <div class="vf" id="vf" hidden><video id="vfv" playsinline autoplay muted></video><div class="vftime" id="vfTime"></div><p class="vfhint" id="vfHint" hidden>Tap the button to open your camera</p><div class="vfflash" id="vfFlash"></div><div class="vfcd" id="vfCd" hidden><span>Round ends in <b id="vfLeft"></b></span><div class="vfn" id="vfN">2</div><span>Get ready</span></div><button type="button" class="vfzoom" id="vfZoom" hidden>1×</button><div class="vfbar"><button type="button" class="vfx" id="vfClose">Cancel</button><button type="button" class="shutter" id="vfShoot" aria-label="Take the photo"></button><button type="button" class="vfx" id="vfFlip">Flip</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261216b"></script>
-<script src="supabase-adapter.js?v=20261216b"></script>
+<script src="config.js?v=20261220a"></script>
+<script src="supabase-adapter.js?v=20261220a"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
@@ -1084,7 +1084,7 @@ function renderColl(){
   const tiered=mine.map(p=>({p,t:tierOf(p),n:likeCount(p.id)})),cnt={L:0,E:0,R:0,C:0};tiered.forEach(x=>{if(x.t)cnt[x.t]++});
   $('cPts').innerHTML=Object.keys(cnt).map(k=>`<div style="background:${TIERS[k].g};color:${TXT[k]}"><b>${cnt[k]}</b>${TIERS[k].n}<br>+${PTS[k]} each</div>`).join('');
   tiered.sort((a,b)=>(a.t?ORDER[a.t]:9)-(b.t?ORDER[b.t]:9)||b.n-a.n||b.p.ts-a.p.ts);
-  $('cGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">Your first shot lands here after its reveal.</p>';
+  $('cGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.thumb||x.p.img)}" alt="${esc(x.p.cat)}" loading="lazy" decoding="async"><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">Your first shot lands here after its reveal.</p>';
   $('cGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(!p)return;if(!canSee(p)){toast('Post your shot to see this round');return}openPosts(tiered.map(x=>x.p),0,b.querySelector('img'),p.id)});
   $('cBadges').innerHTML=badgeTiles(me,true)}
 function badgeTiles(u,own){const all=badgesFor(u),ok=all.filter(b=>b.ok),hidden=all.length-ok.length;
@@ -1181,7 +1181,7 @@ function postCard({p,why}){
   const hid=!revealed(p.id),t=tierOf(p),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),open=openComs.has(p.id),tb=topBadge(p.uid);
   return `<article class="post" data-id="${esc(p.id)}">
   <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · <button type="button" class="plc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
-  <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
+  <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy" decoding="async"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}" aria-pressed="${lk}" aria-label="${sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?`<span class="lkt">${sp?'×5':lk?'Liked':''}</span>`:n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':givenThisRound()<GOAL?`${givenThisRound()}/${GOAL} likes to unlock Super like`:'Hold ♥ for a Super like'}</span></div>
   ${hid?`<p class="sub" style="font-size:13px;margin:0 0 6px">Likes stay hidden until the round ends · reveal in ${esc(hm(roundLeft()))}</p>`:''}
@@ -1281,7 +1281,7 @@ function renderMe(){
   const tiered=mine.map(p=>({p,t:tierOf(p),n:likeCount(p.id)})).sort((a,b)=>(a.t?ORDER[a.t]:9)-(b.t?ORDER[b.t]:9)||b.n-a.n||b.p.ts-a.p.ts);
   const cnt={L:0,E:0,R:0,C:0};tiered.forEach(x=>{if(x.t)cnt[x.t]++});
   $('coll').innerHTML=Object.keys(cnt).map(k=>`<span class="cc" style="background:${TIERS[k].g};color:${TXT[k]}">${cnt[k]} ${TIERS[k].n}</span>`).join('');
-  $('pGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.img)}" alt="${esc(x.p.cat)}"${!own&&!x.t&&!myPostThisRound()?' style="filter:blur(14px)"':''}><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">No photos yet.</p>';
+  $('pGrid').innerHTML=tiered.length?tiered.map(x=>`<button type="button" class="gi" data-pid="${esc(x.p.id)}" style="background:${x.t?TIERS[x.t].g:'var(--card)'}"><img src="${esc(x.p.thumb||x.p.img)}" alt="${esc(x.p.cat)}" loading="lazy" decoding="async"${!own&&!x.t&&!myPostThisRound()?' style="filter:blur(14px)"':''}><span class="tb">${x.t?TIERS[x.t].n:'In play'}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">No photos yet.</p>';
   $('pGrid').querySelectorAll('.gi').forEach(b=>b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.pid);if(!p)return;if(!canSee(p)){toast('Post your shot to see this round');return}openPosts(tiered.map(x=>x.p),0,b.querySelector('img'),p.id)});
   wire($('v-me'));
 }
@@ -1357,7 +1357,7 @@ function dataBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.le
 /* save your own shot to your phone: the share sheet on phones (Save Image), a download elsewhere */
 /* save your own shot to your phone at full quality (the original file from the camera).
    Android and computers: straight to Downloads, which shows up in the gallery. iPhone: the share sheet (Save Image), which needs a tap. */
-async function saveToPhone(src,auto){try{const blob=src instanceof Blob?src:dataBlob(src),d=new Date(),stamp=d.toISOString().slice(0,10)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'),
+async function saveToPhone(src,auto){try{const blob=src instanceof Blob?src:/^https?:/.test(src)?await (await fetch(src)).blob():dataBlob(src),d=new Date(),stamp=d.toISOString().slice(0,10)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'),
     ext=/png/.test(blob.type)?'png':/heic|heif/.test(blob.type)?'heic':'jpg',file=new File([blob],`rarity-${stamp}.${ext}`,{type:blob.type||'image/jpeg'});
   if(isIOS){if(auto){toast('Tap “Save to my phone” to keep it in your Photos');return}
     if(navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}
@@ -1379,13 +1379,20 @@ $('vfShoot').onclick=()=>{if($('vf').classList.contains('native')){if($('vfShoot
   for(let i=0;i<6;i++){const s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<190000)break;max*=.85;q-=.06}
   stopCam();gotShot(out);if(autoSave()&&lastFull)saveToPhone(lastFull)};
 let posting=false;
+/* 1440 px JPEG, like Instagram */
+async function toJpeg(src,max,q){const bmp=await createImageBitmap(src);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('jpeg')),'image/jpeg',q))}
 async function postShot(img){
   const m=$('sheetMsg');m.className='msg';
   if(posting||!db||!me)return;
   if(myPostThisRound()){pending=null;savePending();$('sheet').hidden=true;return}
   const cat=$('cat').value,cap=$('memeCap').value.trim().slice(0,60);
   posting=true;$('sheetPost').disabled=true;m.textContent='Posting your shot…';
-  const doc={uid:me,cat,caption:cap,img,ts:Date.now(),round:curRound()};if(pending&&pending.place&&!pending.noPlace)doc.place=pending.place;
+  const doc={uid:me,cat,caption:cap,img,ts:Date.now(),round:curRound()};
+  if(window.rarityUpload){try{const src=lastFull||dataBlob(img);m.textContent='Uploading your shot in high quality…';
+      const hi=await toJpeg(src,1440,.86);doc.img=await window.rarityUpload(hi);doc.thumb=await shrink(src,480,60000)}
+    catch(err){doc.img=img;delete doc.thumb}}if(pending&&pending.place&&!pending.noPlace)doc.place=pending.place;
+  m.textContent='Posting your shot…';
   try{await db.collection('posts').add(doc);lastFull=null;
     pending=null;savePending();$('memeCap').value='';$('sheet').hidden=true;m.textContent='';feedCat='All';feedScope='all';go('feed');toast('Your shot is in. One take, no regrets.')}
   catch(err){m.className='msg err';m.textContent='Posting failed: '+((err&&err.message)||'try again.')}
@@ -1396,7 +1403,7 @@ $('cam').onchange=async e=>{
   if(!f)return renderPost();
   /* only photos taken in the last few hours (some phones stamp camera files an hour or two off, so the margin is wide) */
   if(f.lastModified&&Date.now()-f.lastModified>FRESH){const t='That one’s an old photo. On Rarity you shoot right now: take a new photo.';m.className='msg err';m.textContent=t;toast(t);e.target.value='';go('post');return renderPost()}
-  try{const img=await shrink(f,1080,190000);e.target.value='';lastFull=f;gotShot(img);if(autoSave())saveToPhone(f,true)}
+  try{const img=await shrink(f,1080,250000);e.target.value='';lastFull=f;gotShot(img);if(autoSave())saveToPhone(f,true)}
   catch(err){const t='Couldn’t read this photo. If your camera saves HEIF/HEIC, switch it to JPEG in the camera settings and try again.';m.className='msg err';m.textContent=t;toast(t);go('post')}
   renderPost();
 };

@@ -252,6 +252,16 @@
   })();
 
   /* pull to refresh: reload every collection the app is watching */
+  /* photos: uploaded to the public 'shots' storage bucket, in the player's own folder; returns the public URL */
+  window.rarityUpload = async blob => {
+    if (!sb) throw new Error('Not connected');
+    const { data: u } = await sb.auth.getUser();
+    if (!u || !u.user) throw new Error('Not signed in');
+    const path = `${u.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+    if (error) throw error;
+    return sb.storage.from('shots').getPublicUrl(path).data.publicUrl;
+  };
   window.rarityRefresh = () => Promise.all(Object.keys(cols).filter(c => cols[c].subs.size).map(c => load(c)));
   window.rarityAuth = { signOut: async () => { if (sb) await sb.auth.signOut(); location.reload(); },
     changePassword: async password => { if (!sb) throw new Error('Not connected'); const { error } = await sb.auth.updateUser({ password }); if (error) throw error; }, email: () => (session && session.user && session.user.email) || '' };
