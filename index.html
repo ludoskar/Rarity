@@ -499,6 +499,11 @@ html,body{overscroll-behavior-y:none}
 @media(prefers-reduced-motion:reduce){.like.bump svg,.lk.bump svg{animation:none}}
 .like.liked svg.i,.lacts .lk.liked svg.i,.like.super svg.i,.lacts .lk.super svg.i{fill:var(--gold);stroke:var(--gold)}
 .like.own,.lk.own{opacity:.45}
+.fr.fround{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--gold);color:var(--on);border:0}
+.fr.fround.on{background:var(--card);color:var(--gold)}
+.fr.fround svg{width:22px;height:22px}
+.hidnote{display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 10px;font-size:13px;color:var(--mute)}
+.hidnote svg{width:15px;height:15px}
 </style>
 </head>
 <body>
@@ -597,6 +602,7 @@ html,body{overscroll-behavior-y:none}
       <div class="seg"><button type="button" id="segAll" aria-pressed="true">For you</button><button type="button" id="segNew" aria-pressed="false">Latest</button><button type="button" id="segFr" aria-pressed="false">Friends</button></div>
       <div class="install" id="installBar" hidden></div>
       <div class="goal" id="likeGoal" hidden></div>
+      <p class="hidnote" id="hidNote" hidden></p>
       <div id="feedCats"></div>
       <div id="feed"></div>
     </section>
@@ -820,6 +826,7 @@ function initials(id){const n=name(id)||'?',h=[...String(id)].reduce((a,c)=>(a*3
 const ctry=id=>profs[id]&&profs[id].country;
 const myPostThisRound=()=>me&&posts.find(p=>p.uid===me&&rnd(p)===curRound());
 const hm=ms=>{const h=Math.floor(ms/3600e3),m=Math.floor(ms%3600e3/60e3);return h?`${h} h ${String(m).padStart(2,'0')}`:`${m} min`};
+const frRound=u=>u===me||!me?'':isFollowing(u)?`<button type="button" class="fr fround on" data-u="${esc(u)}" aria-label="Following ${esc(name(u))}, tap to unfollow"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.8-3.9 3.4-5.6 6.5-5.6 1.6 0 3 .4 4.2 1.3"/><path d="M15.5 18.2l2 2 4-4.2"/></svg></button>`:`<button type="button" class="fr fround" data-u="${esc(u)}" aria-label="Follow ${esc(name(u))}"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.8-3.9 3.4-5.6 6.5-5.6 1.6 0 3 .4 4.2 1.3"/><path d="M18.5 14.5v6M15.5 17.5h6"/></svg></button>`;
 const frBtn=u=>u===me||!me?'':`<button type="button" class="fr${isFollowing(u)?' on':''}" data-u="${esc(u)}">${isFollowing(u)?'Following':'+ Follow'}</button>`;
 function wire(root){root.querySelectorAll('.fr[data-u]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFollow(b.dataset.u)});root.querySelectorAll('[data-p]').forEach(b=>b.onclick=e=>{e.stopPropagation();go('me',b.dataset.p)})}
 function repList(filter){const rep={};posts.forEach(p=>{if(filter&&!filter(p.uid))return;rep[p.uid]=rep[p.uid]||{n:0,c:0};rep[p.uid].c++;rep[p.uid].n+=likeCount(p.id)});return Object.entries(rep).sort((a,b)=>b[1].n-a[1].n||b[1].c-a[1].c)}
@@ -1188,11 +1195,10 @@ function postCard({p,why}){
   </article>`;
   const hid=!revealed(p.id),t=tierOf(p),n=likeCount(p.id),lk=iLiked(p.id),sp=iSuper(p.id),cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),open=openComs.has(p.id),tb=topBadge(p.uid);
   return `<article class="post" data-id="${esc(p.id)}">
-  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · <button type="button" class="plc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frBtn(p.uid)}</span></div>
+  <div class="ph"><img src="${esc(avatar(p.uid))}" alt=""><div><button type="button" class="who" data-p="${esc(p.uid)}">${esc(flag(ctry(p.uid)))} ${esc(name(p.uid))}${tb?`<span class="mini">${esc(tb)}</span>`:''}</button><div class="meta">${esc(ago(p.ts))} · <span style="color:var(--gold)">${esc(p.cat)}</span>${p.place?` · <button type="button" class="plc" data-map="${esc(p.id)}">📍 ${esc(placeTxt(p))}</button>`:''}${why?` · <span class="why">${esc(why)}</span>`:''}</div></div><span class="tag">${frRound(p.uid)}</span></div>
   <div class="pwrap${t?' framed':''}" style="${t?'background:'+TIERS[t].g:''}">${t?`<span class="tierlbl" style="background:${TIERS[t].c};color:${TXT[t]}">${TIERS[t].n}</span>`:''}<img class="photo" src="${esc(p.img)}" alt="${esc(p.caption||'Photo by '+name(p.uid))}" loading="lazy" decoding="async"><svg class="pop" viewBox="0 0 24 24">${heart}</svg></div>
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}${p.uid===me?' own':''}" aria-pressed="${lk}" aria-label="${p.uid===me?'Your shot: likes from others':sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?`<span class="lkt">${sp?'×5':''}</span>`:n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':superBank()?'Hold ♥ for a Super like':`${superState().prog}/${GOAL} likes to earn a Super like`}</span></div>
-  ${hid?`<p class="sub" style="font-size:13px;margin:0 0 6px">Likes stay hidden until the round ends · reveal in ${esc(hm(roundLeft()))}</p>`:''}
   ${p.caption?`<p class="cap"><b>${esc(name(p.uid))}</b> ${esc(p.caption)}</p>`:''}
   ${open?`<div class="coms">${cs.map(c=>`<p><b>${esc(name(c.uid))}</b>${mentionHtml(c.text)}</p>`).join('')||'<p class="sub">No comments yet.</p>'}
   <form class="cform"><input maxlength="200" placeholder="Add a comment, @name to tag" aria-label="Comment"><button class="btn" type="submit">Send</button></form></div>`:''}
@@ -1207,6 +1213,7 @@ function superTxt(){const st=superState();
 function renderFeed(){
   [['segAll','all'],['segNew','new'],['segFr','fr']].forEach(([id,s])=>$(id).setAttribute('aria-pressed',feedScope===s));
   catBar($('feedCats'),feedCat,c=>{feedCat=c;renderFeed()},true);
+  {const hn=$('hidNote');hn.hidden=!db||!posts.some(p=>rnd(p)===curRound());hn.innerHTML=`<svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Likes stay secret until the reveal, in ${esc(hm(roundLeft()))}`}
   renderPodium();
   {const g=$('likeGoal'),st0=superState(),n=st0.held?GOAL:st0.prog;g.hidden=!me||!db;if(me){g.innerHTML=`<span class="hs">${Array.from({length:GOAL},(_,i)=>`<span class="${i<n?'on':'off'}"><svg viewBox="0 0 24 24" stroke-width="2">${heart}</svg></span>`).join('')}</span><span>${superTxt()}</span>`}}
   const fr=following(me),f=$('feed');
