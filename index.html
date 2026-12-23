@@ -643,7 +643,7 @@ html,body{overscroll-behavior-y:none}
       <h3 id="lgLastTitle" hidden>Last season</h3>
       <p class="sub" id="lgLastSub"></p>
       <ul class="grp" id="lgLast"></ul>
-      <div class="lgrules">Seasons last 4 rounds (6 days). Your league points are the likes your shots get this season, and they reset every season. From Silver up, skipping a round costs 5 points, and skipping a whole season drops you a division. At the end of the season, the top 2 of your group jump two divisions and the next 6 move up one. From Gold, the bottom 5 drop one. Your league says how you do this week; your rating says how good your collection is.</div>
+      <div class="lgrules">Seasons last 4 rounds (6 days). Your league points are the likes your shots get this season, and they reset every season. From Silver up, skipping a round costs 5 points, and skipping a whole season drops you a division. At the end of the season, moves depend on the size of your group: about a quarter move up one division and, from Gold, about a fifth drop one. Only the top 10% of a group of 10 or more jump two. With 2 players, only the best moves up; alone in your group, you stay where you are. You need at least one like to move up. Your league says how you do this week; your rating says how good your collection is.</div>
       </div>
       <div id="listBox">
       <p class="sub" id="rankSub" style="margin-top:14px"></p>
@@ -886,7 +886,11 @@ const FAM={Unranked:['#b9b6c0','#8d8a95'],Bronze:['#e3a679','#a8622f'],Silver:['
 const fam=l=>LEAGUES[l].split(' ')[0];
 const SKIP_FROM=4,DEMOTE_FROM=7,TOP=LEAGUES.length-1;
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function zones(n,l){let up2=n?Math.max(1,Math.round(n*2/25)):0,up1=Math.round(n*6/25),down=l>=DEMOTE_FROM?Math.round(n*5/25):0;while(up2+up1+down>n){if(down)down--;else if(up1)up1--;else up2--}return{up2,up1,down}}
+/* who moves at the end of a season, in proportion to the group's size:
+   alone: nobody moves; 2 players: the best moves up one; 3+: about a quarter move up, a fifth go down (from DEMOTE_FROM),
+   a double jump only for the top 10% (from 10 players); someone always stays put */
+function zones(n,l){if(n<2)return{up2:0,up1:0,down:0};let up2=Math.floor(n/10),up1=Math.max(1,Math.round(n*.25))-up2,down=l>=DEMOTE_FROM&&n>=3?Math.max(1,Math.round(n*.2)):0;
+  if(up1<0)up1=0;while(up2+up1+down>n-1){if(down>1)down--;else if(up1>1)up1--;else if(up2)up2--;else if(down)down--;else up1--}return{up2,up1,down}}
 function split(us,r){us=[...us].sort((a,b)=>hash(a+':'+r)-hash(b+':'+r));const gN=Math.max(1,Math.round(us.length/25));return Array.from({length:gN},(_,g)=>us.filter((_,i)=>i%gN===g))}
 let lgCache={k:'',d:null};
 /* league points for one player in one season: likes on each round's shot, minus 5 for a skipped round from Silver up; only revealed rounds count */
@@ -900,7 +904,7 @@ function leagues(){
     const parts=[...users].filter(u=>playedSeason(u,s)),next={...lv},byL={};parts.forEach(u=>{(byL[lv[u]||0]=byL[lv[u]||0]||[]).push(u)});
     Object.entries(byL).forEach(([l,us])=>{l=+l;split(us,'s'+s).forEach(gu=>{
       const grp=gu.map(u=>({u,...seasonPts(u,s,l)})).sort((a,b)=>b.t-a.t||b.played-a.played),n=grp.length,z=zones(n,l);
-      grp.forEach((x,i)=>{const d=i<z.up2?2:i<z.up2+z.up1?1:i>=n-z.down?-1:0;let to=Math.min(TOP,Math.max(0,l+d));if(l===0)to=Math.max(1,to);x.to=to;x.pos=i+1;next[x.u]=to});
+      grp.forEach((x,i)=>{let d=i<z.up2?2:i<z.up2+z.up1?1:i>=n-z.down?-1:0;if(d>0&&x.t<=0)d=0;let to=Math.min(TOP,Math.max(0,l+d));if(l===0)to=Math.max(1,to);x.to=to;x.pos=i+1;next[x.u]=to});
       grp.forEach(x=>hist[x.u].push({s,from:l,to:x.to,pos:x.pos,of:n,pts:x.t,group:grp}))})});
     users.forEach(u=>{if(!parts.includes(u)&&lv[u]>=SKIP_FROM){next[u]=lv[u]-1;hist[u].push({s,from:lv[u],to:lv[u]-1,skip:true})}});
     Object.assign(lv,next)}
