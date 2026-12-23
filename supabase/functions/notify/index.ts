@@ -1,6 +1,7 @@
 // Rarity "notify" function: sends phone notifications.
 // - type "comment": someone commented (sent by the database when a comment is saved)
 // - type "tick": every hour (sent by the database clock): new round + challenge, 24 h, 12 h and 2 h reminders, likes so far
+// - type "clike": someone liked your comment (sent by the database when a comment like is saved)
 // - type "test": one test notification to one player (uid)
 // - every hour: "2 friends posted" each time FRIEND_STEP more of the people you follow have posted this round (2 for now, 3 later when there are more players)
 import webpush from "npm:web-push@3.6.7";
@@ -51,6 +52,23 @@ Deno.serve(async (req) => {
 
   if (body.type === "test") {
     const n = await send(await subs([String(body.uid || "")]), { title: "Rarity test", body: "Notifications work on this phone.", tag: "test" });
+    return new Response(`sent ${n} | errors: ${lastErrors.join(",") || "none"}`);
+  }
+
+  if (body.type === "clike") {
+    const l = body.record && body.record.data;
+    if (!l || !l.comment || !l.uid) return new Response("skip");
+    const { data: cs } = await sb.from("docs").select("data").eq("col", "comments").eq("id", l.comment).limit(1);
+    const c = cs && cs[0] && cs[0].data;
+    if (!c || !c.uid || c.uid === l.uid) return new Response("skip");
+    // one notification per person and comment, even if they unlike and like again
+    const col = "data/users/" + c.uid, key = "cl_" + String(l.comment).slice(0, 80) + "_" + String(l.uid).slice(0, 40);
+    const { data: seenRow } = await sb.from("docs").select("id").eq("col", col).eq("id", key).limit(1);
+    if (seenRow && seenRow.length) return new Response("already sent");
+    const prof = await profiles();
+    const who = (prof[l.uid] && prof[l.uid].name) || "Someone";
+    const n = await send(await subs([c.uid]), { title: `${who} liked your comment`, body: String(c.text || "").slice(0, 100), tag: "cl" + l.comment });
+    await sb.from("docs").upsert({ col, id: key, owner: c.uid, data: { ts: Date.now() }, updated_at: new Date().toISOString() });
     return new Response(`sent ${n} | errors: ${lastErrors.join(",") || "none"}`);
   }
 

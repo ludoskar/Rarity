@@ -504,6 +504,14 @@ html,body{overscroll-behavior-y:none}
 .fr.fround svg{width:22px;height:22px}
 .hidnote{display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 10px;font-size:13px;color:var(--mute)}
 .hidnote svg{width:15px;height:15px}
+.crow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.crow>span{min-width:0;overflow-wrap:anywhere}
+.clk{flex:none;background:none;border:0;padding:2px 0 2px 6px;display:flex;align-items:center;gap:4px;color:var(--mute);font-size:13px;font-weight:700;cursor:pointer;min-height:28px}
+.clk svg{width:16px;height:16px}
+.clk.on{color:var(--gold)}.clk.on svg.i{fill:var(--gold);stroke:var(--gold)}
+.clk.own{opacity:.5}
+.lcl .clk{color:rgba(255,255,255,.6)}.lcl .clk.on{color:var(--gold2)}.lcl .clk.on svg.i{fill:var(--gold2);stroke:var(--gold2)}
+.clk.bump svg{animation:lkb .38s cubic-bezier(.3,1.6,.5,1)}
 </style>
 </head>
 <body>
@@ -725,7 +733,7 @@ const roundLeft=()=>EPOCH+(curRound()+1)*WINDOW-Date.now();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=s=>s.replace(/[^A-Za-z0-9_\-.~:@+]/g,'-');
-let db=null,user=null,me=null,posts=[],likes=[],comments=[],follows=[],profs={},ps={},feedCat='All',feedScope='all',rankCat='Challenge',rankMode='league',ratingScope='all',ver=0,shot=null,avShot=null,viewing=null,editing=false,openComs=new Set();
+let db=null,user=null,me=null,posts=[],likes=[],clikes=[],comments=[],follows=[],profs={},ps={},feedCat='All',feedScope='all',rankCat='Challenge',rankMode='league',ratingScope='all',ver=0,shot=null,avShot=null,viewing=null,editing=false,openComs=new Set();
 const st={posts:false};
 
 /* navigation */
@@ -975,7 +983,7 @@ function renderLight(){
   if(!$('lComs').hidden)renderLightComs()}
 function renderLightComs(){const p=lPost();if(!p)return;const cs=comments.filter(c=>c.post===p.id).sort((a,b)=>a.ts-b.ts),el=$('lComsL'),atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
   $('lComsT').textContent=cs.length?`${cs.length} comment${cs.length>1?'s':''}`:'Comments';
-  el.innerHTML=cs.map(c=>`<p><b>${esc(name(c.uid))}</b>${mentionHtml(c.text)}</p>`).join('')||'<p style="opacity:.6">No comments yet. Say something nice.</p>';
+  el.innerHTML=cs.map(comRow).join('')||'<p style="opacity:.6">No comments yet. Say something nice.</p>';
   el.querySelectorAll('.mention[data-p]').forEach(a=>a.onclick=()=>{const u=a.dataset.p;closeLight();setTimeout(()=>go('me',u),250)});
   if(atEnd)el.scrollTop=1e6}
 $('lComsX').onclick=()=>{$('lComs').hidden=true};
@@ -1200,7 +1208,7 @@ function postCard({p,why}){
   <div class="acts"><button type="button" class="like${lk?' liked':''}${sp?' super':''}${likeClosed(p.id)?' closed':''}${p.uid===me?' own':''}" aria-pressed="${lk}" aria-label="${p.uid===me?'Your shot: likes from others':sp?'Super liked':'Like, hold for a Super like'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${hid?`<span class="lkt">${sp?'×5':''}</span>`:n}</button>
   <button type="button" class="tog" aria-label="Comments"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${cs.length}</button><span class="sub" style="margin:0 0 0 auto;font-size:13px">${sp?'<span style="color:var(--gold);font-weight:600">Super liked</span>':superUsed()?'Super like used this round':superBank()?'Hold ♥ for a Super like':`${superState().prog}/${GOAL} likes to earn a Super like`}</span></div>
   ${p.caption?`<p class="cap"><b>${esc(name(p.uid))}</b> ${esc(p.caption)}</p>`:''}
-  ${open?`<div class="coms">${cs.map(c=>`<p><b>${esc(name(c.uid))}</b>${mentionHtml(c.text)}</p>`).join('')||'<p class="sub">No comments yet.</p>'}
+  ${open?`<div class="coms">${cs.map(comRow).join('')||'<p class="sub">No comments yet.</p>'}
   <form class="cform"><input maxlength="200" placeholder="Add a comment, @name to tag" aria-label="Comment"><button class="btn" type="submit">Send</button></form></div>`:''}
   </article>`}
 function renderPodium(){
@@ -1454,6 +1462,16 @@ async function superLike(id,el){
   if(posts.some(p=>p.id===id&&p.uid===me)){toast('You can’t Super like your own photo.');return}
   burst(el.querySelector('.pwrap')||el);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
   try{await db.collection('likes').doc(safe(id+'__'+me)).set({post:id,uid:me,ts:Date.now(),super:true,round:curRound()});toast('Super like sent: worth 5 likes')}catch(e){$('status').textContent='Your Super like wasn’t saved.'}}
+/* likes on comments: tap the small heart next to a comment; the count is shown right away */
+const cLikes=cid=>{const c=comments.find(x=>x.id===cid);return clikes.filter(l=>l.comment===cid&&(!c||l.uid!==c.uid)).length};
+const cLiked=cid=>!!me&&clikes.some(l=>l.comment===cid&&l.uid===me);
+function comRow(c){const n=cLikes(c.id),on=cLiked(c.id),own=c.uid===me;
+  return `<p class="crow"><span><b>${esc(name(c.uid))}</b>${mentionHtml(c.text)}</span><button type="button" class="clk${on?' on':''}${own?' own':''}" data-c="${esc(c.id)}" aria-pressed="${on}" aria-label="${own?'Likes on your comment':'Like this comment'}"><svg class="i" viewBox="0 0 24 24">${heart}</svg>${n?`<span>${n}</span>`:''}</button></p>`}
+let cbusy=false;
+async function toggleCLike(cid,btn){if(!db||!me||cbusy)return;const c=comments.find(x=>x.id===cid);if(!c)return;if(c.uid===me){toast('You can’t like your own comment.');return}
+  cbusy=true;const was=cLiked(cid);if(btn){btn.classList.toggle('on',!was);btn.classList.remove('bump');void btn.offsetWidth;btn.classList.add('bump');const n=cLikes(cid)+(was?-1:1),sp=btn.querySelector('span');if(n>0){if(sp)sp.textContent=n;else btn.insertAdjacentHTML('beforeend',`<span>${n}</span>`)}else if(sp)sp.remove()}
+  const ref=db.collection('clikes').doc(safe(cid+'__'+me));try{was?await ref.delete():await ref.set({comment:cid,post:c.post,uid:me,ts:Date.now()})}catch(e){$('status').textContent='Your like wasn’t saved.'}cbusy=false}
+document.addEventListener('click',e=>{const b=e.target.closest('.clk[data-c]');if(!b)return;e.stopPropagation();e.preventDefault();toggleCLike(b.dataset.c,b)},true);
 async function addComment(id,t){if(!db||!me)return;try{await db.collection('comments').add({post:id,uid:me,text:t.slice(0,200),ts:Date.now()})}catch(e){$('status').textContent='Your comment wasn’t saved.'}}
 let fbusy=false;
 function askUnfollow(u){$('unfAv').src=avatar(u);$('unfT').textContent=`Unfollow ${name(u)}?`;$('unfYes').onclick=()=>{$('unf').hidden=true;toggleFollow(u,true)};$('unf').hidden=false}
@@ -1550,7 +1568,7 @@ setInterval(()=>{if(!$('v-post').hidden)renderDial()},1000);
   if(!db){render();return}
   const timer=setTimeout(()=>{$('status').textContent='The data is taking a while to arrive…'},10e3);
   const sub=(col,set)=>db.collection(col).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));ver++;if(!s.metadata.fromCache){st[col]=true;clearTimeout(timer);$('status').textContent=''}render()},e=>{st.posts=true;$('status').textContent='Couldn’t reach the data.';render()});
-  sub('posts',v=>posts=v);sub('likes',v=>likes=v);sub('comments',v=>comments=v);sub('follows',v=>follows=v);
+  sub('posts',v=>posts=v);sub('likes',v=>likes=v);sub('comments',v=>comments=v);sub('clikes',v=>clikes=v);sub('follows',v=>follows=v);
   sub('profiles',v=>{profs={};v.forEach(p=>{if(p.uid)profs[p.uid]=p})});
   if(me)db.doc('data/users/'+me+'/state').onSnapshot(s=>{seen=s.exists?s.data():null;if(!s.metadata.fromCache||s.exists)seenLoaded=true;renderBell();checkReveal()},()=>{seenLoaded=true;renderBell()});
 })();
